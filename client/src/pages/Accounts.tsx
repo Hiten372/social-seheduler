@@ -59,11 +59,17 @@ const Accounts = () => {
   }, []);
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
-   try {
-    
-   } catch (error) {
-    
-   }
+    try {
+      const { data } = await api.get(`/api/oauth/${platformId}/url`);
+      window.location.href = data.url;
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          `Failed to cnnect ${platformId}`,
+      );
+      setConnecting(null);
+    }
   };
   const handleDisconnect = async (accountId: string) => {
     setAccounts(accounts.filter((a) => a._id !== accountId));
