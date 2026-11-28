@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { dummyAccountsData, PLATFORMS } from "../assets/assets";
+import { PLATFORMS } from "../assets/assets";
 import { PlusIcon } from "lucide-react";
 import AccountList from "../components/AccountList.tsx";
 import PlatformPickerModal from "../components/PlatformPickerModal.tsx";
