@@ -66,7 +66,7 @@ const Accounts = () => {
       toast.error(
         error?.response?.data?.message ||
           error?.message ||
-          `Failed to cnnect ${platformId}`,
+          `Failed to connect ${platformId}`,
       );
       setConnecting(null);
     }
@@ -76,7 +76,13 @@ const Accounts = () => {
       await api.delete(`/api/account/${accountId}`);
       toast.success("Account disconnected");
       await fetchAccounts();
-    } catch (error) {}
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          `Failed to disconnect account`,
+      );
+    }
   };
   const connectedIds = accounts.map((a) => a.platform);
   return (
