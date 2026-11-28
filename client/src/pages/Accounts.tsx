@@ -59,11 +59,11 @@ const Accounts = () => {
   }, []);
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
-    setTimeout(() => {
-      setConnecting(null);
-      setAccounts((prev) => [...prev, dummyAccountsData[0]]);
-      setShowPlatformPicker(false);
-    }, 1000);
+   try {
+    
+   } catch (error) {
+    
+   }
   };
   const handleDisconnect = async (accountId: string) => {
     setAccounts(accounts.filter((a) => a._id !== accountId));
