@@ -8,30 +8,68 @@ import { AuthRequest } from "../middlewares/authMiddleware.js";
 
 export const getCreateZernioProfile = async (user: any): Promise<string> => {
   try {
+    // 1. Validate the authenticated user
+    if (!user?._id) {
+      throw new Error("Authenticated user is missing");
+    }
+
+    // 2. Get existing Zernio profiles
     const result = await zernio.profiles.listProfiles();
+
+    console.log(
+      "Zernio listProfiles response:",
+      JSON.stringify(result.data, null, 2),
+    );
+
     const data = result.data as any;
+
     const profiles: any[] = Array.isArray(data)
       ? data
       : data?.profiles || data?.data || [];
 
-    if (profiles.length > 0) {
-      const pid = profiles[0]._id;
-      await User.findByIdAndUpdate(user._id, { zernioProfileId: pid });
-      return pid;
-    }
-    const createResult = await zernio.profiles.createProfile({
-      body: { name: `${user.name || user.email}'s workspace` } as any,
-    });
-    const created = (createResult.data as any)?.profile || createResult.data;
-    const pid = created?._id || created?.id;
+    // 3. Use an existing profile if available
+    const existingProfile = profiles.find(
+      (profile) => profile?._id || profile?.id,
+    );
 
-    if (!pid) {
-      throw new Error("Faild to create Zernio profie - no ID returned");
+    if (existingProfile) {
+      const profileId = existingProfile._id || existingProfile.id;
+
+      await User.findByIdAndUpdate(user._id, {
+        zernioProfileId: profileId,
+      });
+
+      return profileId;
     }
-    await User.findByIdAndUpdate(user._id, { zernioProfileId: pid });
-    return pid;
+
+    // 4. Create a new profile if none exists
+    const createResult = await zernio.profiles.createProfile({
+      body: {
+        name: `${user.name || user.email}'s workspace`,
+      } as any,
+    });
+
+    console.log(
+      "Zernio createProfile response:",
+      JSON.stringify(createResult.data, null, 2),
+    );
+
+    const created = (createResult.data as any)?.profile || createResult.data;
+
+    const profileId = created?._id || created?.id;
+
+    if (!profileId) {
+      throw new Error("Zernio created no profile ID. Check the API response.");
+    }
+
+    await User.findByIdAndUpdate(user._id, {
+      zernioProfileId: profileId,
+    });
+
+    return profileId;
   } catch (error: any) {
     console.error("getORCreateZernioProfile Error:", error?.message || error);
+
     throw error;
   }
 };
