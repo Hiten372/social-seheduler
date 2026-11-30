@@ -53,6 +53,32 @@ const Scheduler = () => {
       toast.error("Instagram requires an image or video");
       return;
     }
+    const scheduledFor = new Date(
+      `${scheduledDate}T${scheduledTime}`,
+    ).toISOString();
+    const formData = new FormData();
+    formData.append("content", content);
+    formData.append("scheduledFor", scheduledFor);
+    formData.append("status", "scheduled");
+    formData.append("platform", JSON.stringify(selectedPlatforms));
+    if (mediaFile) formData.append("media", mediaFile);
+    setLoading(true);
+    try {
+      await api.post("/api/posts", formData, {
+        headers: { "Content-Type": "multiport/form-data" },
+      });
+      toast.success("Post Scheduled");
+      setContent("");
+      setScheduledDate("");
+      setScheduledTime("");
+      setSelectedPlatforms([]);
+      setMediaFile(null);
+      fetchPosts();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || error.message);
+    } finally {
+      setLoading(false);
+    }
   };
   return (
     <div className="flex felx-col lg:flex-row gap-6 h-full">
