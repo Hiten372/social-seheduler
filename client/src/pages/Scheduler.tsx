@@ -7,6 +7,8 @@ import {
   SendIcon,
   XIcon,
 } from "lucide-react";
+import api from "../api/axios";
+import toast from "react-hot-toast";
 
 const Scheduler = () => {
   const [posts, setPosts] = useState<any[]>([]);
@@ -18,12 +20,17 @@ const Scheduler = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchPosts = async () => {
-    setPosts(dummyPostsData);
+    try {
+      const { data } = await api.get("/api/posts");
+      setPosts(data);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || error.message);
+    }
   };
 
   useEffect(() => {
     (async () => await fetchPosts())();
-    const interval = setInterval(async () => await fetchPosts(), 1000);
+    const interval = setInterval(async () => await fetchPosts(), 10000);
     return () => clearInterval(interval);
   }, []);
   const scheduled = posts.filter((p) => p.status === "scheduled");
@@ -34,11 +41,14 @@ const Scheduler = () => {
     );
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setPosts((prev) => [...prev, dummyPostsData[0]]);
-    }, 1000);
+    if (selectedPlatforms.length === 0) {
+      toast.error("Select at least one platform");
+      return;
+    }
+    if (!scheduledDate || !scheduledTime) {
+      toast.error("Select date and time");
+      return;
+    }
   };
   return (
     <div className="flex felx-col lg:flex-row gap-6 h-full">
@@ -182,9 +192,8 @@ const Scheduler = () => {
             >
               {loading ? (
                 <>
-                  <div className="size-4 border-2 border-t-transparent rounded-full animate-spin">
-                    Scheduling...
-                  </div>
+                  <div className="size-4 border-2 border-t-transparent rounded-full animate-spin" />
+                  Scheduling...
                 </>
               ) : (
                 <>
