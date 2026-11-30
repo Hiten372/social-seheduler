@@ -49,6 +49,10 @@ const Scheduler = () => {
       toast.error("Select date and time");
       return;
     }
+    if (selectedPlatforms.includes("instagram") && !mediaFile) {
+      toast.error("Instagram requires an image or video");
+      return;
+    }
   };
   return (
     <div className="flex felx-col lg:flex-row gap-6 h-full">
