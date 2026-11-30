@@ -73,7 +73,7 @@ const Accounts = () => {
   };
   const handleDisconnect = async (accountId: string) => {
     try {
-      await api.delete(`/api/account/${accountId}`);
+      await api.delete(`/api/accounts/${accountId}`);
       toast.success("Account disconnected");
       await fetchAccounts();
     } catch (error: any) {
