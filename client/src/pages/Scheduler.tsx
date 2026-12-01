@@ -34,7 +34,9 @@ const Scheduler = () => {
     return () => clearInterval(interval);
   }, []);
   const scheduled = posts.filter((p) => p.status === "scheduled");
-  const published = posts.filter((p) => p.status === "published");
+  const published = posts.filter(
+    (p) => p.status === "published" || p.status === "failed",
+  );
   const togglePlatform = (id: string) =>
     setSelectedPlatforms((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
@@ -60,12 +62,12 @@ const Scheduler = () => {
     formData.append("content", content);
     formData.append("scheduledFor", scheduledFor);
     formData.append("status", "scheduled");
-    formData.append("platform", JSON.stringify(selectedPlatforms));
+    formData.append("platforms", JSON.stringify(selectedPlatforms));
     if (mediaFile) formData.append("media", mediaFile);
     setLoading(true);
     try {
       await api.post("/api/posts", formData, {
-        headers: { "Content-Type": "multiport/form-data" },
+        headers: { "Content-Type": "multipart/form-data" },
       });
       toast.success("Post Scheduled");
       setContent("");
@@ -329,7 +331,7 @@ const Scheduler = () => {
                         {new Date(post.updatedAt).toLocaleString()}
                       </span>
                       <span className="text-sm bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full">
-                        Published
+                        {post.status}
                       </span>
                     </div>
                   </div>
