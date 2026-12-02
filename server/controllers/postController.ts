@@ -6,7 +6,6 @@ import cloudinary from "../config/cloudinary.js";
 import { Readable } from "stream";
 import { Generation } from "../models/Generation.js";
 import { Post } from "../models/Post.js";
-import { rejects } from "assert";
 
 // POST /api/posts/generate
 export const generatePost = async (

@@ -149,7 +149,7 @@ export const syncAccounts = async (
           platform: normalizedPlatform,
           handle:
             zAccount.username || zAccount.name || zAccount.handle || "Unknown",
-          zAccountId: zid,
+          zernioAccountId: zid,
           status: "connected",
           avatarUrl:
             zAccount.avatarUrl ||
