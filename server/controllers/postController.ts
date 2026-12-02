@@ -7,6 +7,14 @@ import { Readable } from "stream";
 import { Generation } from "../models/Generation.js";
 import { Post } from "../models/Post.js";
 
+type Platform =
+  | "twitter"
+  | "linkedin"
+  | "facebook"
+  | "instagram"
+  | "facebook_page"
+  | "linkedin_page"
+  | "instagram_business";
 // POST /api/posts/generate
 export const generatePost = async (
   req: AuthRequest,
@@ -187,14 +195,55 @@ export const schedulePosts = async (
     const { content, status, platforms, scheduledFor } = req.body;
 
     // parse platforms if it comes as a stringified array from formData
-    let parsedPlatforms = platforms;
-    if (typeof platforms === "string") {
+    const validPlatforms: Platform[] = [
+      "twitter",
+      "linkedin",
+      "facebook",
+      "instagram",
+      "facebook_page",
+      "linkedin_page",
+      "instagram_business",
+    ];
+    const isPlatform = (value: unknown): value is Platform => {
+      return (
+        typeof value === "string" && validPlatforms.includes(value as Platform)
+      );
+    };
+    // Parse platforms from the request
+    let rawPlatforms: unknown[] = [];
+
+    if (Array.isArray(platforms)) {
+      rawPlatforms = platforms;
+    } else if (typeof platforms === "string") {
       try {
-        parsedPlatforms = JSON.parse(platforms);
-      } catch (error) {
-        parsedPlatforms = platforms.split(",");
+        const parsed: unknown = JSON.parse(platforms);
+
+        rawPlatforms = Array.isArray(parsed) ? parsed : platforms.split(",");
+      } catch {
+        rawPlatforms = platforms.split(",");
       }
     }
+
+    // Trim platform names without assuming they are strings
+    const normalizedPlatforms = rawPlatforms.map((platform) =>
+      typeof platform === "string" ? platform.trim() : platform,
+    );
+
+    // Validate platform names
+    const invalidPlatforms = normalizedPlatforms.filter(
+      (platform) => !isPlatform(platform),
+    );
+
+    if (invalidPlatforms.length > 0) {
+      res.status(400).json({
+        success: false,
+        message: `Invalid platforms: ${invalidPlatforms.join(", ")}`,
+      });
+      return;
+    }
+
+    // Only valid platform names are assigned here
+    const parsedPlatforms: Platform[] = normalizedPlatforms.filter(isPlatform);
 
     let mediaUrl: string | undefined = req.body.mediaUrl;
     let mediaType: "image" | "video" | undefined = req.body.mediaType;
