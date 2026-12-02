@@ -15,7 +15,7 @@ type Platform =
   | "facebook_page"
   | "linkedin_page"
   | "instagram_business";
-// POST /api/posts/generate
+// POST /api/posts/generations
 export const generatePost = async (
   req: AuthRequest,
   res: Response,

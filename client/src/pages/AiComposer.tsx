@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { dummyGenerationData, PLATFORMS } from "../assets/assets";
+import { PLATFORMS } from "../assets/assets";
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -10,6 +10,8 @@ import {
   Wand2Icon,
   XIcon,
 } from "lucide-react";
+import api from "../api/axios";
+import toast from "react-hot-toast";
 
 const AiComposer = () => {
   const [prompt, setPrompt] = useState<string>("");
@@ -26,23 +28,80 @@ const AiComposer = () => {
   const [scheduling, setScheduling] = useState(false);
 
   const fetchGeneration = async () => {
-    setGenerations(dummyGenerationData);
+    try {
+      const { data } = await api.get("/api/posts/generations");
+      setGenerations(data);
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Error fetching generations",
+      );
+    }
   };
   useEffect(() => {
     fetchGeneration();
   }, []);
 
   const handleGenerate = async () => {
+    if (!prompt) {
+      toast.error("Please enter a prompt to generate content.");
+      return;
+    }
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const { data } = await api.post("/api/posts/generations", {
+        prompt,
+        tone,
+        generateImage,
+      });
+      setGenerations((prev) => [data, ...prev]);
+      setActiveScheduler(data);
+      setPrompt("");
+      toast.success("Content generated successfully!");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Error generating content",
+      );
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
   const handleSchedule = async () => {
+    if (!activeScheduler) return;
+    if (selectedPlatforms.length === 0) {
+      toast.error("Please select at least one platform to schedule the post.");
+      return;
+    }
+    if (!scheduledDate || !scheduledTime) {
+      toast.error("Please select a valid date and time for scheduling.");
+      return;
+    }
+    const scheduledFor = new Date(
+      `${scheduledDate}T${scheduledTime}`,
+    ).toISOString();
     setScheduling(true);
-    setTimeout(() => {
+    try {
+      await api.post("/api/posts", {
+        content: activeScheduler.content,
+        scheduledFor,
+        platforms: selectedPlatforms,
+        mediaUrl: activeScheduler.mediaUrl,
+        mediaType: activeScheduler.mediaType,
+        status: "scheduled",
+      });
+      toast.success("AI Post Scheduled");
+      setActiveScheduler(null);
+      setScheduledDate("");
+      setScheduledTime("");
+      setSelectedPlatforms([]);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to schedule post");
+    } finally {
       setScheduling(false);
-    }, 2000);
+    }
   };
 
   const tones = ["Professional", "Creative", "Funny", "Minimalist", "Excited"];
