@@ -16,6 +16,7 @@ const Scheduler = () => {
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+  const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -27,10 +28,31 @@ const Scheduler = () => {
       toast.error(error?.response?.data?.message || error.message);
     }
   };
+  const fetchConnectedAccounts = async () => {
+    try {
+      const { data } = await api.get("/api/accounts");
+
+      const connected = data
+        .filter((account: any) => account.status === "connected")
+        .map((account: any) => account.platform);
+
+      setConnectedPlatforms(connected);
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || "Failed to load connected accounts",
+      );
+    }
+  };
 
   useEffect(() => {
-    (async () => await fetchPosts())();
-    const interval = setInterval(async () => await fetchPosts(), 10000);
+    fetchPosts();
+    fetchConnectedAccounts();
+
+    const interval = setInterval(() => {
+      fetchPosts();
+      fetchConnectedAccounts();
+    }, 10000);
+
     return () => clearInterval(interval);
   }, []);
   const scheduled = posts.filter((p) => p.status === "scheduled");
@@ -100,12 +122,24 @@ const Scheduler = () => {
               <div className="flex flex-wrap gap-3">
                 {PLATFORMS.map((p) => {
                   const active = selectedPlatforms.includes(p.id);
+                  const isConnected = connectedPlatforms.includes(p.id);
+
                   return (
                     <button
                       key={p.id}
                       type="button"
+                      disabled={!isConnected}
                       onClick={() => togglePlatform(p.id)}
-                      className={`flex items-center gap-1.5 p-3 rounded-md border transition-all duration-150 ${active ? "bg-red-50 border-red-300 text-red-500 scale-103" : "border-salte-200 text-slate-500 hover:border-slate-300"}`}
+                      title={
+                        isConnected ? p.name : `${p.name} is not connected`
+                      }
+                      className={`flex items-center gap-1.5 p-3 rounded-md border transition-all ${
+                        !isConnected
+                          ? "border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed opacity-95"
+                          : active
+                            ? "bg-red-50 border-red-300 text-red-500"
+                            : "border-slate-200 text-slate-500 hover:border-slate-300"
+                      }`}
                     >
                       <p.icon className="size-4.5" />
                     </button>
@@ -330,7 +364,15 @@ const Scheduler = () => {
                       <span className="text-xs text-slate-400">
                         {new Date(post.updatedAt).toLocaleString()}
                       </span>
-                      <span className="text-sm bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full">
+                      <span
+                        className={`text-sm border px-2 py-0.5 rounded-full ${
+                          post.status === "failed"
+                            ? "bg-red-50 text-red-700 border-red-100"
+                            : post.status === "published"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+                              : "bg-amber-50 text-amber-700 border-amber-100"
+                        }`}
+                      >
                         {post.status}
                       </span>
                     </div>

@@ -17,7 +17,10 @@ const prepareInstagramImage = (mediaUrl: string): string => {
 
   // Fit the entire image inside a 4:5 canvas.
   // Padding is added instead of cropping.
-  return mediaUrl.replace("/upload/", "/upload/c_pad,w_1080,h_1350,b_white/");
+  return mediaUrl.replace(
+    "/upload/",
+    "/upload/c_pad,w_1080,h_1350,b_rgb:000000/",
+  );
 };
 
 export const initScheduler = () => {
@@ -40,6 +43,17 @@ export const initScheduler = () => {
             console.log(
               `No conneted Zernio accounts found for post ${post._id}`,
             );
+            post.status = "failed";
+            await post.save();
+
+            await ActivityLog.create({
+              user: post.user,
+              actionType: "POST_FAILED",
+              description:
+                "Post could not be published because no connected social media accounts were found.",
+              relatedPost: post._id,
+            });
+
             continue;
           }
           const zernioPlatforms = accounts.map((acc) => ({
