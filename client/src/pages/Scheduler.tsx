@@ -330,7 +330,15 @@ const Scheduler = () => {
                       <span className="text-xs text-slate-400">
                         {new Date(post.updatedAt).toLocaleString()}
                       </span>
-                      <span className="text-sm bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full">
+                      <span
+                        className={`text-sm border px-2 py-0.5 rounded-full ${
+                          post.status === "failed"
+                            ? "bg-red-50 text-red-700 border-red-100"
+                            : post.status === "published"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+                              : "bg-amber-50 text-amber-700 border-amber-100"
+                        }`}
+                      >
                         {post.status}
                       </span>
                     </div>
