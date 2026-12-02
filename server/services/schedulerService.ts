@@ -4,6 +4,22 @@ import { Account } from "../models/Accounts.js";
 import zernio from "../config/zernio.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 
+const prepareInstagramImage = (mediaUrl: string): string => {
+  // Only transform Cloudinary images
+  if (!mediaUrl.includes("res.cloudinary.com")) {
+    return mediaUrl;
+  }
+
+  // Avoid applying the transformation twice
+  if (mediaUrl.includes("c_pad,w_1080,h_1350")) {
+    return mediaUrl;
+  }
+
+  // Fit the entire image inside a 4:5 canvas.
+  // Padding is added instead of cropping.
+  return mediaUrl.replace("/upload/", "/upload/c_pad,w_1080,h_1350,b_white/");
+};
+
 export const initScheduler = () => {
   cron.schedule("* * * * * ", async () => {
     try {
@@ -36,7 +52,14 @@ export const initScheduler = () => {
             ...(post.mediaUrl
               ? {
                   mediaItems: [
-                    { type: post.mediaType || "image", url: post.mediaUrl },
+                    {
+                      type: post.mediaType || "image",
+                      url:
+                        post.mediaType === "image" &&
+                        accounts.some((acc) => acc.platform === "instagram")
+                          ? prepareInstagramImage(post.mediaUrl)
+                          : post.mediaUrl,
+                    },
                   ],
                 }
               : {}),
