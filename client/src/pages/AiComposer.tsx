@@ -15,7 +15,7 @@ import toast from "react-hot-toast";
 
 const AiComposer = () => {
   const [prompt, setPrompt] = useState<string>("");
-  const [tone, setTone] = useState<string>("");
+  const [tone, setTone] = useState<string>("Professional");
   const [generateImage, setGenerateImage] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [generations, setGenerations] = useState<any[]>([]);
@@ -61,7 +61,8 @@ const AiComposer = () => {
       toast.success("Content generated successfully!");
     } catch (error: any) {
       toast.error(
-        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+          error?.response?.data?.message ||
           error?.message ||
           "Error generating content",
       );
