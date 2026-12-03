@@ -102,11 +102,23 @@ export const initScheduler = () => {
           });
         } catch (err: any) {
           console.error(
-            `Failed to publish post ${post._id} :`,
+            `Failed to publish post ${post._id}:`,
             err?.response?.data || err?.message,
           );
+
           post.status = "failed";
           await post.save();
+
+          await ActivityLog.create({
+            user: post.user,
+            actionType: "POST_FAILED",
+            description: `Failed to publish post: ${
+              err?.response?.data?.message ||
+              err?.message ||
+              "Unknown publishing error"
+            }`,
+            relatedPost: post._id,
+          });
         }
       }
       if (postsToPublish.length > 0) {

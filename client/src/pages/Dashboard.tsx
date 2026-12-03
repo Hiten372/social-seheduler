@@ -19,24 +19,51 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [postsRes, accountsRes, activityRes] = await Promise.all([
+        const results = await Promise.allSettled([
           api.get("/api/posts"),
           api.get("/api/accounts"),
           api.get("/api/activity"),
         ]);
-        const posts = postsRes.data;
-        setStats({
-          scheduled: posts.filter((p: any) => p.status === "scheduled").length,
-          published: posts.filter((p: any) => p.status === "published").length,
-          connectedAccounts: accountsRes.data.filter(
-            (a: any) => a.status === "connected",
-          ).length,
-        });
-        setActivities(activityRes.data);
-      } catch (error: any) {
-        console.error("Error fetching dashboard data", error);
+
+        const [postsResult, accountsResult, activityResult] = results;
+
+        if (postsResult.status === "fulfilled") {
+          const posts = postsResult.value.data;
+
+          setStats((prev) => ({
+            ...prev,
+            scheduled: posts.filter((p: any) => p.status === "scheduled")
+              .length,
+            published: posts.filter((p: any) => p.status === "published")
+              .length,
+          }));
+        } else {
+          console.error("Posts API Error:", postsResult.reason);
+        }
+
+        if (accountsResult.status === "fulfilled") {
+          const accounts = accountsResult.value.data;
+
+          setStats((prev) => ({
+            ...prev,
+            connectedAccounts: accounts.filter(
+              (a: any) => a.status === "connected",
+            ).length,
+          }));
+        } else {
+          console.error("Accounts API Error:", accountsResult.reason);
+        }
+
+        if (activityResult.status === "fulfilled") {
+          setActivities(activityResult.value.data);
+        } else {
+          console.error("Activity API Error:", activityResult.reason);
+        }
+      } catch (error) {
+        console.error("Dashboard Error:", error);
       }
     };
+
     fetchDashboardData();
   }, []);
 
@@ -120,8 +147,20 @@ const Dashboard = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1 gap-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
-                      Published
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full ${
+                        activity.actionType === "POST_FAILED"
+                          ? "bg-red-50 text-red-600"
+                          : activity.actionType === "POST_PUBLISHED"
+                            ? "bg-emerald-50 text-emerald-600"
+                            : "bg-blue-50 text-blue-600"
+                      }`}
+                    >
+                      {activity.actionType === "POST_FAILED"
+                        ? "Failed"
+                        : activity.actionType === "POST_PUBLISHED"
+                          ? "Published"
+                          : "AI Reply"}
                     </span>
                     <span className="text-xs text-slate-400 shrink-0">
                       {new Date(activity.createdAt).toLocaleString()}

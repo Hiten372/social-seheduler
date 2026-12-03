@@ -10,6 +10,16 @@ export const getActivity = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const activity = await ActivityLog.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(10).populate("relatedPost","content")
-  } catch (error) {}
+    const activity = await ActivityLog.find({ user: req.user._id })
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .populate("relatedPost", "content");
+    res.status(200).json(activity);
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: "Error fetching activity",
+      error: error.message,
+    });
+  }
 };
