@@ -25,7 +25,7 @@ export const generatePost = async (
 
     // Validate environment variables
     const geminiApiKey = process.env.GEMINI_API_KEY;
-    const pollinationsApiKey = process.env.POLLINATIONS_API_KEY;
+    const pollinationsApiKey = process.env.POLLINATIONS_AI;
 
     if (!geminiApiKey) {
       res.status(400).json({
