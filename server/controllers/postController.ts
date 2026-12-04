@@ -25,7 +25,7 @@ export const generatePost = async (
 
     // Validate environment variables
     const geminiApiKey = process.env.GEMINI_API_KEY;
-    const pollinationsApiKey = process.env.POLLINATIONS_API_KEY;
+    const pollinationsApiKey = process.env.POLLINATIONS_AI;
 
     if (!geminiApiKey) {
       res.status(400).json({
@@ -40,7 +40,7 @@ export const generatePost = async (
 
     // 1. Generate post using Gemini
     const textResponse = await ai.interactions.create({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       input: `
         Generate a ${tone} social media post about: "${prompt}".
         Include relevant hashtags.
@@ -142,7 +142,7 @@ export const generatePost = async (
     res.status(500).json({
       success: false,
       message: "Error generating post",
-      error: error?.message || "server error",
+      error: error?.message || "Unknown server error",
     });
   }
 };
