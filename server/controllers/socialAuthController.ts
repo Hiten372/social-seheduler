@@ -7,71 +7,44 @@ import { AuthRequest } from "../middlewares/authMiddleware.js";
 // HElper to ensure user has a Zernioa Profile.
 
 export const getCreateZernioProfile = async (user: any): Promise<string> => {
-  try {
-    // 1. Validate the authenticated user
-    if (!user?._id) {
-      throw new Error("Authenticated user is missing");
-    }
-
-    // 2. Get existing Zernio profiles
-    const result = await zernio.profiles.listProfiles();
-
-    console.log(
-      "Zernio listProfiles response:",
-      JSON.stringify(result.data, null, 2),
-    );
-
-    const data = result.data as any;
-
-    const profiles: any[] = Array.isArray(data)
-      ? data
-      : data?.profiles || data?.data || [];
-
-    // 3. Use an existing profile if available
-    const existingProfile = profiles.find(
-      (profile) => profile?._id || profile?.id,
-    );
-
-    if (existingProfile) {
-      const profileId = existingProfile._id || existingProfile.id;
-
-      await User.findByIdAndUpdate(user._id, {
-        zernioProfileId: profileId,
-      });
-
-      return profileId;
-    }
-
-    // 4. Create a new profile if none exists
-    const createResult = await zernio.profiles.createProfile({
-      body: {
-        name: `${user.name || user.email}'s workspace`,
-      } as any,
-    });
-
-    console.log(
-      "Zernio createProfile response:",
-      JSON.stringify(createResult.data, null, 2),
-    );
-
-    const created = (createResult.data as any)?.profile || createResult.data;
-
-    const profileId = created?._id || created?.id;
-
-    if (!profileId) {
-      throw new Error("Zernio created no profile ID. Check the API response.");
-    }
-
-    await User.findByIdAndUpdate(user._id, {
-      zernioProfileId: profileId,
-    });
-
-    return profileId;
-  } catch (error: any) {
-    console.error("getORCreateZernioProfile Error:", error?.message || error);
-
-    throw error;
+  if (!user?._id) {
+    throw new Error("Authenticated user is missing");
   }
+
+  // Fetch this specific user's saved Zernio profile
+  const dbUser = await User.findById(user._id).select(
+    "zernioProfileId name email",
+  );
+
+  if (!dbUser) {
+    throw new Error("Authenticated user was not found");
+  }
+
+  // Reuse the user's existing profile
+  if (dbUser.zernioProfileId) {
+    return dbUser.zernioProfileId;
+  }
+
+  // Create a separate profile for this user
+  const createResult = await zernio.profiles.createProfile({
+    body: {
+      name: `${dbUser.name || dbUser.email}'s workspace`,
+    } as any,
+  });
+
+  const data = createResult.data as any;
+  const created = data?.profile || data;
+  const profileId = created?._id || created?.id;
+
+  if (!profileId || typeof profileId !== "string") {
+    throw new Error("Zernio created no profile ID");
+  }
+
+  // Save profile ID in MongoDB
+  dbUser.zernioProfileId = profileId;
+  await dbUser.save();
+
+  return profileId;
 };
 
 // Generate OAuth authorization URL
@@ -140,25 +113,54 @@ export const syncAccounts = async (
         console.log(`Skipping unsupported platform: "${rawPlatform}"`);
         continue;
       }
+
+      const existingAccount = await Account.findOne({
+        zernioAccountId: zid,
+      });
+
+      // Never allow one user to take ownership of another user's account
+      if (
+        existingAccount &&
+        existingAccount.user.toString() !== req.user._id.toString()
+      ) {
+        console.warn(
+          `Skipping Zernio account ${zid}: already linked to another user`,
+        );
+        continue;
+      }
+
       const account = await Account.findOneAndUpdate(
         {
+          user: req.user._id,
           zernioAccountId: zid,
         },
         {
-          user: req.user._id,
-          platform: normalizedPlatform,
-          handle:
-            zAccount.username || zAccount.name || zAccount.handle || "Unknown",
-          zernioAccountId: zid,
-          status: "connected",
-          avatarUrl:
-            zAccount.avatarUrl ||
-            zAccount.picture ||
-            zAccount.profile_image_url,
+          $set: {
+            platform: normalizedPlatform,
+            handle:
+              zAccount.username ||
+              zAccount.name ||
+              zAccount.handle ||
+              "Unknown",
+            status: "connected",
+            avatarUrl:
+              zAccount.avatarUrl ||
+              zAccount.picture ||
+              zAccount.profile_image_url,
+          },
+          $setOnInsert: {
+            user: req.user._id,
+            zernioAccountId: zid,
+          },
         },
-        { upsert: true, returnDocument: "after" },
+        {
+          upsert: true,
+          returnDocument: "after",
+          runValidators: true,
+        },
       );
-      syncedAccounts.push(account);
+
+      if (account) syncedAccounts.push(account);
     }
     res.json(syncedAccounts);
   } catch (error: any) {

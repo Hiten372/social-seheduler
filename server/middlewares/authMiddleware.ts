@@ -17,7 +17,13 @@ export const protect = async (
   ) {
     try {
       token = req.headers.authorization.split(" ")[1];
-      const decoded: any = jwt.verify(token, process.env.JWT_SECRET!);
+      const secret = process.env.JWT_SECRET;
+
+      if (!secret) {
+        throw new Error("JWT_SECRET is not configured");
+      }
+
+      const decoded: any = jwt.verify(token, secret);
       req.user = await User.findById(decoded.id).select("-password");
 
       if (!req.user) {

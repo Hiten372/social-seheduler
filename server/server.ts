@@ -10,6 +10,13 @@ import activityRouter from "./routes/activityRoutes.js";
 import { initScheduler } from "./services/schedulerService.js";
 
 const app = express();
+
+if (!process.env.JWT_SECRET) {
+  throw new Error(
+    "FATAL ERROR: JWT_SECRET is missing from environment variables",
+  );
+}
+
 // database connection
 await connectDB();
 
