@@ -24,15 +24,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    const storedToken = localStorage.getItem("token");
+    try {
+      const storedUser = localStorage.getItem("user");
+      const storedToken = localStorage.getItem("token");
 
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setToken(storedToken);
-      api.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
+      if (storedUser && storedToken) {
+        const parsedUser = JSON.parse(storedUser);
+
+        if (
+          parsedUser &&
+          typeof parsedUser === "object" &&
+          parsedUser._id &&
+          parsedUser.email
+        ) {
+          setUser(parsedUser);
+          setToken(storedToken);
+
+          api.defaults.headers.common["Authorization"] =
+            `Bearer ${storedToken}`;
+        } else {
+          localStorage.removeItem("user");
+          localStorage.removeItem("token");
+        }
+      }
+    } catch (error) {
+      console.error("Failed to restore authentication:", error);
+
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
 
   const login = (userData: User, newToken: string) => {

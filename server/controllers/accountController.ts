@@ -2,6 +2,7 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { Account } from "../models/Accounts.js";
 import zernio from "../config/zernio.js";
+import { serializeAccount } from "../utils/accountSerializer.js";
 
 //Get all accounts
 //GET /api/accounts
@@ -11,12 +12,14 @@ export const getAccounts = async (
 ): Promise<void> => {
   try {
     const accounts = await Account.find({ user: req.user._id });
-    res.json(accounts);
+
+    res.json(accounts.map(serializeAccount));
   } catch (error: any) {
-    res.status(500).json({ message: error?.message || "Server error" });
+    res.status(500).json({
+      message: error?.message || "Server error",
+    });
   }
 };
-
 //Add account
 //POST  /api/accounts
 export const addAccount = async (
@@ -32,7 +35,7 @@ export const addAccount = async (
       handle,
       avatarUrl,
     });
-    res.status(201).json(account);
+    res.status(201).json(serializeAccount(account));
   } catch (error: any) {
     res.status(500).json({ message: error?.message || "Server error" });
   }
@@ -60,7 +63,7 @@ export const dissconnectAccount = async (
       } catch (error: any) {
         res
           .status(500)
-          .json({ message: error?.reposnse?.data?.message || error?.message });
+          .json({ message: error?.response?.data?.message || error?.message });
         return;
       }
     }

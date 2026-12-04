@@ -1,7 +1,13 @@
 import { Zernio } from "@zernio/node";
 
+const apiKey = process.env.ZERNIO_API_KEY;
+
+if (!apiKey) {
+  throw new Error("ZERNIO_API_KEY is missing from environment variables");
+}
+
 const zernio = new Zernio({
-  apiKey: process.env.ZERNIO_API_KEY || "",
+  apiKey,
   baseURL: "https://zernio.com/api",
 });
 
