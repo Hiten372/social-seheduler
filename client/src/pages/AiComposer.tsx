@@ -21,6 +21,7 @@ const AiComposer = () => {
   const [generations, setGenerations] = useState<any[]>([]);
 
   //Scheduling state
+  const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [activeScheduler, setActiveScheduler] = useState<any>(null);
   const [scheduledDate, setScheduledDate] = useState("");
@@ -39,8 +40,30 @@ const AiComposer = () => {
       );
     }
   };
+  const fetchConnectedAccounts = async () => {
+    try {
+      const { data } = await api.get("/api/accounts");
+
+      const connected = data
+        .filter((account: any) => account.status === "connected")
+        .map((account: any) => account.platform);
+
+      setConnectedPlatforms(connected);
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || "Failed to load connected accounts",
+      );
+    }
+  };
   useEffect(() => {
     fetchGeneration();
+    fetchConnectedAccounts();
+
+    const interval = setInterval(() => {
+      fetchConnectedAccounts();
+    }, 10000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const handleGenerate = async () => {
@@ -280,17 +303,32 @@ const AiComposer = () => {
                   <div className="flex flex-wrap gap-2">
                     {PLATFORMS.map((p) => {
                       const active = selectedPlatforms.includes(p.id);
+                      const isConnected = connectedPlatforms.includes(p.id);
+
                       return (
                         <button
                           key={p.id}
-                          onClick={() =>
+                          type="button"
+                          disabled={!isConnected}
+                          title={
+                            isConnected ? p.name : `${p.name} is not connected`
+                          }
+                          onClick={() => {
+                            if (!isConnected) return;
+
                             setSelectedPlatforms((prev) =>
                               prev.includes(p.id)
                                 ? prev.filter((x) => x !== p.id)
                                 : [...prev, p.id],
-                            )
-                          }
-                          className={`p-2.5 rounded-md border text-xs ${active ? "bg-red-500/80 text-white " : "bg-white border-slate-200 hover:border-slate-300 text-slate-400"}`}
+                            );
+                          }}
+                          className={`p-2.5 rounded-md border text-xs transition-all ${
+                            !isConnected
+                              ? "bg-slate-100 border-slate-200 text-slate-300 cursor-not-allowed opacity-90"
+                              : active
+                                ? "bg-red-500 text-white border-red-500"
+                                : "bg-white border-slate-200 hover:border-slate-300 text-slate-400"
+                          }`}
                         >
                           <p.icon className="size-4.5" />
                         </button>
