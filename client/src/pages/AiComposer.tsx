@@ -27,6 +27,7 @@ const AiComposer = () => {
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [scheduling, setScheduling] = useState(false);
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const fetchGeneration = async () => {
     try {
@@ -114,9 +115,10 @@ const AiComposer = () => {
         platforms: selectedPlatforms,
         mediaUrl: activeScheduler.mediaUrl,
         mediaType: activeScheduler.mediaType,
-        status: "scheduled",
+        requestId,
       });
       toast.success("AI Post Scheduled");
+      setRequestId(crypto.randomUUID());
       setActiveScheduler(null);
       setScheduledDate("");
       setScheduledTime("");
@@ -359,14 +361,15 @@ const AiComposer = () => {
               </div>
               <button
                 onClick={handleSchedule}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition"
+                disabled={scheduling}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {scheduling ? (
                   <Loader2Icon className="size-4 animate-spin" />
                 ) : (
                   <TimerIcon className="size-4" />
                 )}
-                Schedule post
+                {scheduling ? "Scheduling..." : "Schedule post"}
               </button>
             </div>
           </div>
