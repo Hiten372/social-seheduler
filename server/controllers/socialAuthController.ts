@@ -3,6 +3,7 @@ import zernio from "../config/zernio.js";
 import { User } from "../models/User.js";
 import { Account } from "../models/Accounts.js";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
+import { serializeAccount } from "../utils/accountSerializer.js";
 
 // HElper to ensure user has a Zernioa Profile.
 
@@ -162,7 +163,7 @@ export const syncAccounts = async (
 
       if (account) syncedAccounts.push(account);
     }
-    res.json(syncedAccounts);
+    res.json(syncedAccounts.map(serializeAccount));
   } catch (error: any) {
     res.status(500).json({ message: error?.message || "Server error" });
   }

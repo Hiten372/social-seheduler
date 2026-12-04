@@ -192,7 +192,48 @@ export const schedulePosts = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { content, status, platforms, scheduledFor } = req.body;
+    const { content, platforms, scheduledFor, requestId } = req.body;
+
+    const normalizedRequestId =
+      typeof requestId === "string" ? requestId.trim() : "";
+    // Validate post content
+    if (typeof content !== "string" || !content.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "Post content is required",
+      });
+      return;
+    }
+
+    // Validate scheduled date
+    const scheduledDate = new Date(scheduledFor);
+
+    if (!scheduledFor || Number.isNaN(scheduledDate.getTime())) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide a valid scheduled date",
+      });
+      return;
+    }
+
+    if (scheduledDate <= new Date()) {
+      res.status(400).json({
+        success: false,
+        message: "Scheduled date must be in the future",
+      });
+      return;
+    }
+    if (normalizedRequestId) {
+      const existingPost = await Post.findOne({
+        user: req.user._id,
+        requestId: normalizedRequestId,
+      });
+
+      if (existingPost) {
+        res.status(200).json(existingPost);
+        return;
+      }
+    }
 
     // parse platforms if it comes as a stringified array from formData
     const validPlatforms: Platform[] = [
@@ -244,6 +285,26 @@ export const schedulePosts = async (
 
     // Only valid platform names are assigned here
     const parsedPlatforms: Platform[] = normalizedPlatforms.filter(isPlatform);
+    if (
+      parsedPlatforms.some((platform) =>
+        ["instagram", "instagram_business"].includes(platform),
+      ) &&
+      !req.file &&
+      !req.body.mediaUrl
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Instagram posts require an image or video",
+      });
+      return;
+    }
+    if (parsedPlatforms.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Select at least one valid platform",
+      });
+      return;
+    }
 
     let mediaUrl: string | undefined = req.body.mediaUrl;
     let mediaType: "image" | "video" | undefined = req.body.mediaType;
@@ -261,15 +322,36 @@ export const schedulePosts = async (
       mediaUrl = result.secure_url;
       mediaType = result.resource_type === "video" ? "video" : "image";
     }
-    const post = await Post.create({
-      user: req.user._id,
-      content,
-      platforms: parsedPlatforms,
-      mediaUrl,
-      mediaType,
-      scheduledFor,
-      status,
-    });
+    let post;
+
+    try {
+      post = await Post.create({
+        user: req.user._id,
+        content,
+        platforms: parsedPlatforms,
+        mediaUrl,
+        mediaType,
+        scheduledFor,
+        status: "scheduled",
+        requestId: normalizedRequestId || undefined,
+      });
+    } catch (error: any) {
+      // Handle two simultaneous requests with the same request ID
+      if (error?.code === 11000 && normalizedRequestId) {
+        const existingPost = await Post.findOne({
+          user: req.user._id,
+          requestId: normalizedRequestId,
+        });
+
+        if (existingPost) {
+          res.status(200).json(existingPost);
+          return;
+        }
+      }
+
+      throw error;
+    }
+
     res.status(200).json(post);
   } catch (error: any) {
     res.status(500).json({

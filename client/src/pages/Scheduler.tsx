@@ -19,6 +19,7 @@ const Scheduler = () => {
   const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const fetchPosts = async () => {
     try {
@@ -81,6 +82,7 @@ const Scheduler = () => {
       `${scheduledDate}T${scheduledTime}`,
     ).toISOString();
     const formData = new FormData();
+    formData.append("requestId", requestId);
     formData.append("content", content);
     formData.append("scheduledFor", scheduledFor);
     formData.append("status", "scheduled");
@@ -92,6 +94,7 @@ const Scheduler = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
       toast.success("Post Scheduled");
+      setRequestId(crypto.randomUUID());
       setContent("");
       setScheduledDate("");
       setScheduledTime("");

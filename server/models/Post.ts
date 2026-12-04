@@ -26,7 +26,20 @@ const postSchema = new mongoose.Schema(
       enum: ["draft", "scheduled", "published", "failed"],
       default: "scheduled",
     },
+    requestId: {
+      type: String,
+      default: undefined,
+    },
   },
   { timestamps: true },
+);
+postSchema.index(
+  { user: 1, requestId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      requestId: { $type: "string" },
+    },
+  },
 );
 export const Post = mongoose.model("Post", postSchema);
