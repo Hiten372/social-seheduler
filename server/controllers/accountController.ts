@@ -60,7 +60,7 @@ export const dissconnectAccount = async (
       } catch (error: any) {
         res
           .status(500)
-          .json({ message: error?.reposnse?.data?.message || error?.message });
+          .json({ message: error?.response?.data?.message || error?.message });
         return;
       }
     }
