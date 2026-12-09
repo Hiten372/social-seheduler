@@ -163,9 +163,11 @@ const AiComposer = () => {
               </div>
             </button>
             <button
-              onClick={handleGenerate}
+              //onClick={handleGenerate}
               //disabled={loading}
-              disabled=true
+              disabled={true}
+              onClick={toast.error("Disabled AI generation because of limited token");}
+              
               className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-4 py-2 rounded-lg"
             >
               {loading ? (
