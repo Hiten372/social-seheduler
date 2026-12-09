@@ -55,7 +55,6 @@ const Accounts = () => {
     } else {
       fetchAccounts();
     }
-    fetchAccounts();
   }, []);
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
