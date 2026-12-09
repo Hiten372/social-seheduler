@@ -67,33 +67,33 @@ const AiComposer = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const handleGenerate = async () => {
-    if (!prompt) {
-      toast.error("Please enter a prompt to generate content.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const { data } = await api.post("/api/posts/generations", {
-        prompt,
-        tone,
-        generateImage,
-      });
-      setGenerations((prev) => [data, ...prev]);
-      setActiveScheduler(data);
-      setPrompt("");
-      toast.success("Content generated successfully!");
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.error ||
-          error?.response?.data?.message ||
-          error?.message ||
-          "Error generating content",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  // const handleGenerate = async () => {
+  //   if (!prompt) {
+  //     toast.error("Please enter a prompt to generate content.");
+  //     return;
+  //   }
+  //   setLoading(true);
+  //   try {
+  //     const { data } = await api.post("/api/posts/generations", {
+  //       prompt,
+  //       tone,
+  //       generateImage,
+  //     });
+  //     setGenerations((prev) => [data, ...prev]);
+  //     setActiveScheduler(data);
+  //     setPrompt("");
+  //     toast.success("Content generated successfully!");
+  //   } catch (error: any) {
+  //     toast.error(
+  //       error?.response?.data?.error ||
+  //         error?.response?.data?.message ||
+  //         error?.message ||
+  //         "Error generating content",
+  //     );
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
   const handleSchedule = async () => {
     if (!activeScheduler) return;
     if (selectedPlatforms.length === 0) {
@@ -165,11 +165,12 @@ const AiComposer = () => {
             <button
               //onClick={handleGenerate}
               //disabled={loading}
-            type = "button"
-             onClick={() =>
-    toast.error("AI generation is temporarily unavailable due to limited tokens.")
-  }
-              
+              type="button"
+              onClick={() =>
+                toast.error(
+                  "AI generation is temporarily unavailable due to limited tokens.",
+                )
+              }
               className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-4 py-2 rounded-lg"
             >
               {loading ? (
