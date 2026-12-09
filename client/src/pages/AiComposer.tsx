@@ -68,11 +68,11 @@ const AiComposer = () => {
   }, []);
 
   const handleGenerate = async () => {
-    // throw new Error(
-    //   toast.error(
-    //     "AI generation is temporarily unavailable due to limited tokens.",
-    //   ),
-    // );
+    throw new Error(
+      toast.error(
+        "AI generation is temporarily unavailable due to limited tokens.",
+      ),
+    );
     if (!prompt) {
       toast.error("Please enter a prompt to generate content.");
       return;
