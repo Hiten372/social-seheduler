@@ -164,7 +164,8 @@ const AiComposer = () => {
             </button>
             <button
               onClick={handleGenerate}
-              disabled={loading}
+              //disabled={loading}
+              disabled=true
               className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-4 py-2 rounded-lg"
             >
               {loading ? (
