@@ -27,7 +27,7 @@ export default function Footer() {
                             <ul className="space-y-1">
                                 {links.map((link) => (
                                     <li key={link}>
-                                        <a href="#" className="text-sm text-gray-500 hover:text-gray-900">
+                                        <a href={link === "Privacy" ? "/privacy-policy" : "#"} className="text-sm text-gray-500 hover:text-gray-900">
                                             {link}
                                         </a>
                                     </li>
@@ -41,7 +41,7 @@ export default function Footer() {
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8" style={{ borderTop: "1px solid rgba(0,0,0,0.07)" }}>
                     <p className="text-xs text-gray-400">© {new Date().getFullYear()} Scheduler. All rights reserved.</p>
                     <div className="flex items-center gap-6">
-                        <a href="#" className="text-xs text-gray-400 hover:text-gray-700">
+                        <a href="/privacy-policy" className="text-xs text-gray-400 hover:text-gray-700">
                             Privacy Policy
                         </a>
                         <a href="#" className="text-xs text-gray-400 hover:text-gray-700">
