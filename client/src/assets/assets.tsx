@@ -2,7 +2,6 @@
 /* eslint-disable react-refresh/only-export-components */
 
 import React from "react";
-import { SiX, SiFacebook, SiInstagram } from "@icons-pack/react-simple-icons";
 import img_1 from "./img-1.jpg";
 import img_2 from "./img-2.jpg";
 import img_3 from "./img-3.jpg";
@@ -30,28 +29,10 @@ export interface Platform {
 
 export const PLATFORMS: Platform[] = [
   {
-    id: "twitter",
-    name: "Twitter / X",
-    icon: SiX,
-    description: "Post tweets, threads, and media",
-  },
-  {
     id: "linkedin",
     name: "LinkedIn",
     icon: LinkedInIcon,
-    description: "Publish to your profile & company pages",
-  },
-  {
-    id: "facebook",
-    name: "Facebook",
-    icon: SiFacebook,
-    description: "Manage your pages and profile",
-  },
-  {
-    id: "instagram",
-    name: "Instagram",
-    icon: SiInstagram,
-    description: "Share photos, reels and stories",
+    description: "Publish text and images to your profile",
   },
 ];
 
@@ -169,7 +150,6 @@ export const dummyPostsData: any = [
 export const dummyAccountsData = [
   {
     _id: "6a04390528a41877988d1a05",
-    zernioAccountId: "6a0439025e333c05295abae1",
     createdAt: "2026-05-13T08:40:37.420Z",
     handle: "greatstack",
     platform: "instagram",
@@ -179,7 +159,6 @@ export const dummyAccountsData = [
   },
   {
     _id: "6a0c463828a4187798c152e6",
-    zernioAccountId: "6a0c17805e333c05299b2019",
     createdAt: "2026-05-19T11:15:04.799Z",
     handle: "Greatstack",
     platform: "linkedin",

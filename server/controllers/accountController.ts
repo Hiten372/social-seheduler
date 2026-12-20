@@ -1,7 +1,6 @@
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { Account } from "../models/Accounts.js";
-import zernio from "../config/zernio.js";
 import { serializeAccount } from "../utils/accountSerializer.js";
 
 //Get all accounts
@@ -11,33 +10,15 @@ export const getAccounts = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const accounts = await Account.find({ user: req.user._id });
+    const accounts = await Account.find({
+      user: req.user._id, platform: "linkedin", providerAccountId: { $type: "string" },
+    });
 
     res.json(accounts.map(serializeAccount));
   } catch (error: any) {
     res.status(500).json({
       message: error?.message || "Server error",
     });
-  }
-};
-//Add account
-//POST  /api/accounts
-export const addAccount = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<void> => {
-  try {
-    const { platform, handle, avatarUrl } = req.body;
-
-    const account = await Account.create({
-      user: req.user._id,
-      platform,
-      handle,
-      avatarUrl,
-    });
-    res.status(201).json(serializeAccount(account));
-  } catch (error: any) {
-    res.status(500).json({ message: error?.message || "Server error" });
   }
 };
 //Disconnect account
@@ -54,18 +35,6 @@ export const dissconnectAccount = async (
     if (!account) {
       res.status(404).json({ message: "Account not found" });
       return;
-    }
-    if (account.zernioAccountId) {
-      try {
-        await zernio.accounts.deleteAccount({
-          path: { accountId: account.zernioAccountId },
-        });
-      } catch (error: any) {
-        res
-          .status(500)
-          .json({ message: error?.response?.data?.message || error?.message });
-        return;
-      }
     }
     await account.deleteOne();
     res.json({ message: "Account disconnect successfully" });

@@ -10,51 +10,22 @@ const Accounts = () => {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [showPlatformPicker, setShowPlatformPicker] = useState(false);
-  const fetchAccounts = async (
-    isSync = false,
-    platform?: string | null,
-    successMsg?: string,
-  ) => {
+  const fetchAccounts = async (connected = false) => {
     try {
-      if (isSync) {
-        const label = platform
-          ? platform.charAt(0).toUpperCase() + platform.slice(1)
-          : "Social Media";
-        toast.loading(`Syncing ${label} account...`, { id: "sync" });
-        await api.get("/api/oauth/sync");
-        toast.success(successMsg || "Accounts synced", { id: "sync" });
-      }
       const { data } = await api.get("/api/accounts");
       setAccounts(data);
+      if (connected && data.some((a: any) => a.platform === "linkedin" && a.status === "connected")) {
+        toast.success("LinkedIn connected!");
+      }
     } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ||
-          error?.message ||
-          "Failed to load accounts",
-      );
+      toast.error(error?.response?.data?.message || "Failed to load accounts");
     }
   };
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const connectedPlatform = params.get("connected");
-    const connectedUsernane = params.get("username");
-    const syncNeeded = params.get("sync") === "true";
-    const errorMsg = params.get("error");
-
     window.history.replaceState({}, document.title, window.location.pathname);
-    if (connectedPlatform) {
-      const label =
-        connectedPlatform.charAt(0).toUpperCase() + connectedPlatform.slice(1);
-      const handle = connectedUsernane ? `(@${connectedUsernane})` : "";
-      fetchAccounts(true, connectedPlatform, `${label}${handle} connected!`);
-    } else if (errorMsg) {
-      toast.error(`Connection faild: ${decodeURIComponent(errorMsg)}`);
-      fetchAccounts();
-    } else if (syncNeeded) {
-      fetchAccounts(true, null, "Accounts synced!");
-    } else {
-      fetchAccounts();
-    }
+    if (params.has("error")) toast.error("LinkedIn connection failed. Please try again.");
+    fetchAccounts(params.get("connected") === "linkedin");
   }, []);
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
@@ -83,7 +54,7 @@ const Accounts = () => {
       );
     }
   };
-  const connectedIds = accounts.map((a) => a.platform);
+  const connectedIds = accounts.filter(a => a.status === "connected").map(a => a.platform);
   return (
     <div className="space-y-8 max-w-4xl">
       {/*Header*/}
@@ -91,7 +62,7 @@ const Accounts = () => {
         <div>
           <h2 className="text-xl text-slate-900">Connected Accounts</h2>
           <p className="text-slate-500 text-sm  mt-0.5">
-            {accounts.length} of {PLATFORMS.length} platforms connected
+            {connectedIds.length} of {PLATFORMS.length} platforms connected
           </p>
         </div>
         <button

@@ -4,7 +4,7 @@
 
 Social Scheduler is a full-stack social media management application that helps users create, manage, and schedule social media posts from one centralized dashboard.
 
-It integrates social media account management through **Zernio**, AI-powered content generation through **Google Gemini**, AI image generation through **Pollinations AI**, and media storage through **Cloudinary**.
+It integrates social media account management through **LinkedIn**, AI-powered content generation through **Google Gemini**, AI image generation through **Pollinations AI**, and media storage through **Cloudinary**.
 
 The goal is to simplify social media management, reduce repetitive work, and make content publishing more efficient.
 
@@ -29,25 +29,21 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 ### 🔗 2. Social Media Account Management
 
-- Connect social media accounts using Zernio OAuth.
+- Connect social media accounts using LinkedIn OAuth.
 - Synchronize connected accounts.
 - View connected account information.
 - Disconnect social media accounts.
-- Manage multiple social media platforms.
 
 **Integrated Platforms:**
 
-- X (Twitter)
-- LinkedIn
-- Facebook
-- Instagram
+- LinkedIn member profiles only. Connect your profile again if you previously used an external publishing provider.
 
 ### 📅 3. Post Scheduler
 
 - Create and schedule social media posts.
-- Select multiple connected platforms.
+- Select your connected LinkedIn profile.
 - Choose a custom publishing date and time.
-- Upload images and videos.
+- Upload one image per post.
 - View upcoming scheduled posts.
 - Prevent duplicate submissions using unique request IDs.
 
@@ -70,7 +66,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 - Automatically process scheduled posts using a backend cron job.
 - Check for posts that are due for publishing.
 - Retrieve connected social media accounts.
-- Send publishing requests to Zernio.
+- Send publishing requests to LinkedIn.
 - Record publishing activity.
 
 ### 🔐 6. Authentication & Security
@@ -85,7 +81,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 ### ☁️ 7. Media Management
 
-- Upload images and videos.
+- Upload one image per post.
 - Store media using Cloudinary.
 - Support JPG, PNG, WEBP, GIF, MP4, and MOV.
 - Maximum upload size of 50 MB per file.
@@ -125,10 +121,10 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 | Service           | Purpose                                     |
 | ----------------- | ------------------------------------------- |
-| Zernio SDK        | Social account authorization and publishing |
+| LinkedIn API        | Social account authorization and publishing |
 | Google Gemini API | AI content generation                       |
 | Pollinations AI   | AI image generation                         |
-| Cloudinary        | Image and video storage                     |
+| Cloudinary        | Image storage                     |
 
 ---
 
@@ -148,7 +144,7 @@ The application follows a frontend-backend architecture.
           ┌────────────┼────────────┐
           |            |            |
           ▼            ▼            ▼
-       MongoDB       Zernio      AI Services
+       MongoDB       LinkedIn      AI Services
           |            |         /       \
           |            |        ▼         ▼
           |            |     Gemini   Pollinations
@@ -178,9 +174,9 @@ The application follows a frontend-backend architecture.
 ### 2. Social Account Connection
 
 - The user selects a social media platform.
-- The backend requests an authorization URL from Zernio.
+- The backend requests an authorization URL from LinkedIn.
 - The user authorizes their social account through the provider.
-- Connected accounts are synchronized with the application.
+- The callback saves the member ID and encrypted credentials.
 - Account information is stored in MongoDB.
 
 ### 3. AI Content Generation
@@ -204,9 +200,9 @@ The application follows a frontend-backend architecture.
 
 - A Node-Cron task checks scheduled posts every minute.
 - Due posts are retrieved from MongoDB.
-- The backend identifies the user's connected Zernio accounts.
-- The publishing request is sent to Zernio.
-- Zernio handles publishing to the selected social media platforms.
+- The backend identifies the user's connected LinkedIn accounts.
+- The publishing request is sent to LinkedIn.
+- Posts are public on the connected LinkedIn member profile.
 
 ---
 
@@ -252,7 +248,6 @@ social-seheduler/
 │   │   ├── cloudinary.ts
 │   │   ├── db.ts
 │   │   ├── multer.ts
-│   │   └── zernio.ts
 │   │
 │   ├── controllers/
 │   │   ├── accountController.ts
@@ -338,7 +333,11 @@ MONGODB_URI=your_mongodb_connection_string
 
 JWT_SECRET=your_secure_jwt_secret
 
-ZERNIO_API_KEY=your_zernio_api_key
+LINKEDIN_CLIENT_ID=your_client_id
+LINKEDIN_CLIENT_SECRET=your_client_secret
+LINKEDIN_REDIRECT_URI=http://localhost:3000/api/oauth/linkedin/callback
+FRONTEND_URL=http://localhost:5173
+TOKEN_ENCRYPTION_KEY=replace_with_base64_encoded_32_random_bytes
 
 CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
 CLOUDINARY_API_KEY=your_cloudinary_api_key
@@ -423,7 +422,7 @@ npm run build
 | `PORT`                  | Backend server port                          |
 | `MONGODB_URI`           | MongoDB connection string                    |
 | `JWT_SECRET`            | Secret key used to sign JWT tokens           |
-| `ZERNIO_API_KEY`        | Zernio API authentication key                |
+| TOKEN_ENCRYPTION_KEY | Stable base64-encoded 32-byte key for OAuth tokens |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name                        |
 | `CLOUDINARY_API_KEY`    | Cloudinary API key                           |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret                        |
@@ -460,15 +459,14 @@ Authorization: Bearer YOUR_JWT_TOKEN
 | Method | Endpoint            | Description            | Access    |
 | ------ | ------------------- | ---------------------- | --------- |
 | GET    | `/api/accounts`     | Get connected accounts | Protected |
-| POST   | `/api/accounts`     | Add an account record  | Protected |
 | DELETE | `/api/accounts/:id` | Disconnect an account  | Protected |
 
 ### Social OAuth
 
 | Method | Endpoint                   | Description                       | Access    |
 | ------ | -------------------------- | --------------------------------- | --------- |
-| GET    | `/api/oauth/:platform/url` | Generate social authorization URL | Protected |
-| GET    | `/api/oauth/sync`          | Synchronize connected accounts    | Protected |
+| GET    | `/api/oauth/linkedin/url` | Generate social authorization URL | Protected |
+| GET | /api/oauth/linkedin/callback | Complete LinkedIn OAuth | One-time state |
 
 ### Posts & Scheduling
 
@@ -498,7 +496,7 @@ The application uses MongoDB with Mongoose.
 
 | Model       | Responsibility                                                                 |
 | ----------- | ------------------------------------------------------------------------------ |
-| User        | Stores user information and Zernio profile ID                                  |
+| User        | Stores user information                                  |
 | Account     | Stores connected social account information                                    |
 | Post        | Stores post content, platforms, media, scheduling date, status, and request ID |
 | Generation  | Stores AI-generated content and media                                          |
@@ -518,7 +516,6 @@ The backend includes:
 - Environment variable validation for essential services.
 - Backend post content and scheduling date validation.
 - Platform validation before creating posts.
-- Instagram media requirement validation.
 - Unique request IDs and a MongoDB unique index to prevent duplicate submissions.
 - Multer upload restrictions for file size and accepted MIME types.
 

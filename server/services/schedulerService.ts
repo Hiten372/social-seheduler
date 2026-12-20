@@ -1,27 +1,8 @@
+import { publishLinkedIn } from "./publishers/linkedinPublisher.js";
 import cron from "node-cron";
 import { Post } from "../models/Post.js";
 import { Account } from "../models/Accounts.js";
-import zernio from "../config/zernio.js";
 import { ActivityLog } from "../models/ActivityLog.js";
-
-const prepareInstagramImage = (mediaUrl: string): string => {
-  // Only transform Cloudinary images
-  if (!mediaUrl.includes("res.cloudinary.com")) {
-    return mediaUrl;
-  }
-
-  // Avoid applying the transformation twice
-  if (mediaUrl.includes("c_pad,w_1080,h_1350")) {
-    return mediaUrl;
-  }
-
-  // Fit the entire image inside a 4:5 canvas.
-  // Padding is added instead of cropping.
-  return mediaUrl.replace(
-    "/upload/",
-    "/upload/c_pad,w_1080,h_1350,b_rgb:000000/",
-  );
-};
 
 export const initScheduler = () => {
   cron.schedule("* * * * * ", async () => {
@@ -33,65 +14,35 @@ export const initScheduler = () => {
       });
       for (const post of postsToPublish) {
         try {
+          if (!post.platforms.length || post.platforms.some(p => p !== "linkedin")) {
+            throw new Error("Only LinkedIn member posts are supported");
+          }
           const accounts = await Account.find({
             user: post.user,
-            platform: { $in: post.platforms },
+            platform: "linkedin",
+            providerAccountId: { $type: "string" },
             status: "connected",
-            zernioAccountId: { $exists: true },
+          }).select({ "+accessToken": 1 });
+          if (!accounts.length) {
+            throw new Error("Connect LinkedIn before publishing");
+          }
+          const jobs = accounts.map(async account => {
+            try {
+              await publishLinkedIn(account, post);
+            } catch (error: any) {
+              if (error.response?.status === 401 || account.tokenExpiresAt && account.tokenExpiresAt <= new Date()) {
+                await Account.updateOne({ _id: account._id, accessToken: account.accessToken },
+                  { $set: { status: "reconnect_required" } });
+                throw new Error("Reconnect LinkedIn before publishing");
+              }
+              throw new Error(error.response ? "LinkedIn returned HTTP " + error.response.status : error.message);
+            }
           });
-          if (accounts.length === 0) {
-            console.log(
-              `No conneted Zernio accounts found for post ${post._id}`,
-            );
-            post.status = "failed";
-            await post.save();
-
-            await ActivityLog.create({
-              user: post.user,
-              actionType: "POST_FAILED",
-              description:
-                "Post could not be published because no connected social media accounts were found.",
-              relatedPost: post._id,
-            });
-
-            continue;
+          const results = await Promise.allSettled(jobs);
+          const failure = results.find(r => r.status === "rejected");
+          if (failure?.status === "rejected") {
+            throw new Error(failure.reason.message + (jobs.length > 1 ? ". Check other LinkedIn accounts before retrying." : ""));
           }
-          const zernioPlatforms = accounts.map((acc) => ({
-            platform: acc.platform as any,
-            accountId: acc.zernioAccountId!,
-          }));
-          const payload = {
-            content: post.content,
-            publishNow: true,
-            ...(post.mediaUrl
-              ? {
-                  mediaItems: [
-                    {
-                      type: post.mediaType || "image",
-                      url:
-                        post.mediaType === "image" &&
-                        accounts.some((acc) => acc.platform === "instagram")
-                          ? prepareInstagramImage(post.mediaUrl)
-                          : post.mediaUrl,
-                    },
-                  ],
-                }
-              : {}),
-            platforms: zernioPlatforms,
-          };
-          console.log(
-            `Publishing post ${post._id} to  Zernio with media: ${post.mediaUrl || "none"}`,
-          );
-
-          const response = await zernio.posts.createPost({ body: payload });
-          const publishedPost = (response.data as any)?.post || response.data;
-          if (!publishedPost) {
-            throw new Error("Failed to get post object from Zernio response");
-          }
-          console.log(
-            `Zernio post created: ${publishedPost._id || publishedPost.id}`,
-          );
-
           post.status = "published";
           await post.save();
           await ActivityLog.create({
@@ -129,6 +80,6 @@ export const initScheduler = () => {
     } catch (error) {
       console.error("Error in scheduler:", error);
     }
-  });
+  }, { noOverlap: true });
   console.log("Scheduler service initialized.");
 };

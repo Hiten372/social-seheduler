@@ -24,21 +24,16 @@ export default function PrivacyPolicy() {
         </section>
         <section>
           <h2>How we use your LinkedIn information</h2>
-          <p>When you connect LinkedIn, we store your account or page identifier,
+          <p>When you connect LinkedIn, we store your member identifier,
             display name or handle, profile image URL and connection status.
             We use these details to show you which account is connected and to
-            send the posts you choose to publish or schedule to LinkedIn through
-            our publishing provider, Zernio.</p>
+            send the posts you choose to publish or schedule directly to LinkedIn.</p>
         </section>
         <section>
           <h2>Access tokens and security</h2>
           <p>You authorize access through LinkedIn without giving Scheduler your
-            LinkedIn password. Zernio manages the access and refresh tokens
-            that allow publishing. Its{" "}
-            <a href="https://zernio.com/privacy-policy">privacy policy</a>{" "}
-            describes how it encrypts stored tokens. Scheduler saves a Zernio
-            account ID for this connection and excludes tokens from the account
-            details sent to your browser.</p>
+            LinkedIn password. Scheduler encrypts access and refresh tokens before
+            storing them and excludes them from account details sent to your browser.</p>
         </section>
         <section>
           <h2>Other services that process content</h2>
@@ -50,7 +45,7 @@ export default function PrivacyPolicy() {
           <h2>Disconnect your LinkedIn account</h2>
           <p>Sign in, open <Link to="/accounts">Accounts</Link>, and select the
             plug icon labeled “Disconnect account” beside LinkedIn. Confirm
-            to remove the connection from Zernio and Scheduler. Disconnecting
+            to remove the connection and stored tokens from Scheduler. Disconnecting
             leaves your Scheduler content and previously published LinkedIn
             posts in place. You can remove published posts directly on LinkedIn.</p>
         </section>

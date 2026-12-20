@@ -7,14 +7,7 @@ import { Readable } from "stream";
 import { Generation } from "../models/Generation.js";
 import { Post } from "../models/Post.js";
 
-type Platform =
-  | "twitter"
-  | "linkedin"
-  | "facebook"
-  | "instagram"
-  | "facebook_page"
-  | "linkedin_page"
-  | "instagram_business";
+type Platform = "linkedin";
 // POST /api/posts/generations
 export const generatePost = async (
   req: AuthRequest,
@@ -236,20 +229,7 @@ export const schedulePosts = async (
     }
 
     // parse platforms if it comes as a stringified array from formData
-    const validPlatforms: Platform[] = [
-      "twitter",
-      "linkedin",
-      "facebook",
-      "instagram",
-      "facebook_page",
-      "linkedin_page",
-      "instagram_business",
-    ];
-    const isPlatform = (value: unknown): value is Platform => {
-      return (
-        typeof value === "string" && validPlatforms.includes(value as Platform)
-      );
-    };
+    const isPlatform = (value: unknown): value is Platform => value === "linkedin";
     // Parse platforms from the request
     let rawPlatforms: unknown[] = [];
 
@@ -285,17 +265,8 @@ export const schedulePosts = async (
 
     // Only valid platform names are assigned here
     const parsedPlatforms: Platform[] = normalizedPlatforms.filter(isPlatform);
-    if (
-      parsedPlatforms.some((platform) =>
-        ["instagram", "instagram_business"].includes(platform),
-      ) &&
-      !req.file &&
-      !req.body.mediaUrl
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Instagram posts require an image or video",
-      });
+    if (req.file?.mimetype.startsWith("video/") || req.body.mediaType === "video") {
+      res.status(400).json({ message: "LinkedIn supports text or one image in this app" });
       return;
     }
     if (parsedPlatforms.length === 0) {
