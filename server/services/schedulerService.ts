@@ -8,11 +8,19 @@ export const initScheduler = () => {
   cron.schedule("* * * * * ", async () => {
     try {
       const now = new Date();
-      const postsToPublish = await Post.find({
-        status: "scheduled",
+      const due = {
+        status: "scheduled" as const,
         scheduledFor: { $lte: now },
-      });
-      for (const post of postsToPublish) {
+      };
+      const postsToPublish = await Post.find(due).select("_id");
+      for (const candidate of postsToPublish) {
+        // Local and hosted workers can see the same queue. Only the winner sends.
+        const post = await Post.findOneAndUpdate(
+          { _id: candidate._id, ...due },
+          { $set: { status: "publishing" } },
+          { returnDocument: "after" },
+        );
+        if (!post) continue;
         try {
           if (!post.platforms.length || post.platforms.some(p => p !== "linkedin")) {
             throw new Error("Only LinkedIn member posts are supported");
@@ -52,6 +60,10 @@ export const initScheduler = () => {
             relatedPost: post._id,
           });
         } catch (err: any) {
+          if (post.status === "published") {
+            console.error("LinkedIn accepted the post but recording publication failed", post._id, err.message);
+            continue;
+          }
           console.error(
             `Failed to publish post ${post._id}:`,
             err?.response?.data || err?.message,

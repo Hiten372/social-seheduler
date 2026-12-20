@@ -115,3 +115,30 @@ test("422 errors identify duplicates, fields and upload stages without exposing 
   assert.match(failure("invalid", "put"), /image upload/);
   assert.doesNotMatch(failure("private post content"), /private/);
 });
+
+test("two scheduler workers only send one LinkedIn request for a due post", async t => {
+  const { default: cron } = await import("node-cron");
+  const { initScheduler } = await import("./services/schedulerService.ts");
+  const { Post } = await import("./models/Post.ts");
+  const { ActivityLog } = await import("./models/ActivityLog.ts");
+  const { encryptToken } = await import("./utils/encryption.ts");
+  let tick;
+  t.mock.method(cron, "schedule", (_, fn) => { tick = fn; });
+  const post = { _id: "post", status: "scheduled", platforms: ["linkedin"], content: "Test", save() {} };
+  t.mock.method(Post, "find", () => ({ select: () => [post] }));
+  t.mock.method(Post, "findOneAndUpdate", (filter, update) => {
+    if (filter._id !== post._id || filter.status !== post.status) return null;
+    return Object.assign(post, update.$set);
+  });
+  t.mock.method(Account, "find", () => ({ select: () => [{
+    platform: "linkedin", providerAccountId: "member",
+    accessToken: encryptToken("test"), tokenExpiresAt: new Date(Date.now() + 60000),
+  }] }));
+  const publish = t.mock.method(axios, "post", () => ({ status: 201 }));
+  const log = t.mock.method(ActivityLog, "create", () => ({}));
+  initScheduler();
+  await Promise.all([tick(), tick()]);
+  assert.equal(publish.mock.callCount(), 1);
+  assert.equal(log.mock.callCount(), 1);
+  assert.equal(post.status, "published");
+});
