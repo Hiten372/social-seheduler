@@ -12,8 +12,14 @@ export const connectLinkedIn = async (
   res: Response
 ): Promise<void> => {
   try {
-    if (!process.env.LINKEDIN_CLIENT_ID || !process.env.LINKEDIN_CLIENT_SECRET ||
-        !process.env.LINKEDIN_REDIRECT_URI || !process.env.FRONTEND_URL) {
+    const missing = [
+      "LINKEDIN_CLIENT_ID",
+      "LINKEDIN_CLIENT_SECRET",
+      "LINKEDIN_REDIRECT_URI",
+      "FRONTEND_URL",
+    ].filter(name => !process.env[name]?.trim());
+    if (missing.length) {
+      console.error("Missing LinkedIn OAuth settings:", missing.join(", "));
       res.status(503).json({ message: "LinkedIn OAuth is not configured" });
       return;
     }

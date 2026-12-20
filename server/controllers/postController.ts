@@ -198,6 +198,11 @@ export const schedulePosts = async (
       return;
     }
 
+    if (content.length > 3000) {
+      res.status(400).json({ success: false, message: "LinkedIn posts cannot exceed 3,000 characters" });
+      return;
+    }
+
     // Validate scheduled date
     const scheduledDate = new Date(scheduledFor);
 

@@ -2,6 +2,29 @@ import axios from "axios";
 import type { IAccount } from "../../models/Accounts.js";
 import { decryptToken } from "../../utils/encryption.js";
 
+// Keep provider response bodies, signed upload URLs and credentials out of activity logs.
+export function publishingError(error: unknown): Error {
+  if (!axios.isAxiosError(error)) {
+    return error instanceof Error ? error : new Error("Publishing failed");
+  }
+  const url = error.config?.url || "";
+  const stage = url.startsWith("https://res.cloudinary.com/") ? "Cloudinary image download"
+    : url.includes("/assets?action=registerUpload") ? "LinkedIn image registration"
+    : error.config?.method === "put" ? "LinkedIn image upload" : "LinkedIn post creation";
+  const status = error.response?.status;
+  if (!status) return new Error(stage + " failed. Check your profile before retrying.");
+  const prefix = stage + " (HTTP " + status + ")";
+  if (status !== 422) return new Error(prefix);
+  const data = error.response?.data;
+  const message = typeof data?.message === "string" ? data.message : "";
+  if (/duplicate|already (posted|shared)/i.test(message)) {
+    return new Error(prefix + ": Duplicate content. Check your recent LinkedIn posts before retrying.");
+  }
+  const field = message.match(/\b(author|shareCommentary|shareMediaCategory|media|visibility|specificContent|lifecycleState)\b/i)?.[0];
+  const code = Number.isInteger(data?.serviceErrorCode) ? " (service code " + data.serviceErrorCode + ")" : "";
+  return new Error(prefix + ": Validation failed" + (field ? " for " + field : "") + code + ".");
+}
+
 export async function publishLinkedIn(
   account: IAccount,
   post: { content?: string | null; mediaUrl?: string | null; mediaType?: string | null },
@@ -10,6 +33,7 @@ export async function publishLinkedIn(
       !account.tokenExpiresAt || account.tokenExpiresAt.getTime() <= Date.now()) {
     throw new Error("Reconnect LinkedIn before publishing");
   }
+  if ((post.content?.length ?? 0) > 3000) throw new Error("LinkedIn posts cannot exceed 3,000 characters");
   const author = "urn:li:person:" + account.providerAccountId;
   const headers = {
     Authorization: "Bearer " + decryptToken(account.accessToken),

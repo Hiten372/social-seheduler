@@ -1,4 +1,4 @@
-import { publishLinkedIn } from "./publishers/linkedinPublisher.js";
+import { publishLinkedIn, publishingError } from "./publishers/linkedinPublisher.js";
 import cron from "node-cron";
 import { Post } from "../models/Post.js";
 import { Account } from "../models/Accounts.js";
@@ -35,7 +35,7 @@ export const initScheduler = () => {
                   { $set: { status: "reconnect_required" } });
                 throw new Error("Reconnect LinkedIn before publishing");
               }
-              throw new Error(error.response ? "LinkedIn returned HTTP " + error.response.status : error.message);
+              throw publishingError(error);
             }
           });
           const results = await Promise.allSettled(jobs);
