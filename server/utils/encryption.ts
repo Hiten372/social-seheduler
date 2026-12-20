@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
 
-const key = Buffer.from(
-  process.env.TOKEN_ENCRYPTION_KEY!,
-  "base64"
-);
+const encodedKey = process.env.TOKEN_ENCRYPTION_KEY?.trim();
+if (!encodedKey) {
+  throw new Error("TOKEN_ENCRYPTION_KEY is missing. Set it in the server environment before starting.");
+}
 
+const key = Buffer.from(encodedKey, "base64");
 if (key.length !== 32) {
-  throw new Error("Invalid token encryption key");
+  throw new Error("TOKEN_ENCRYPTION_KEY must be a Base64-encoded 32-byte key.");
 }
 
 export const encryptToken = (token: string) => {
