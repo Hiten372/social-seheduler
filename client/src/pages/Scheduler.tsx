@@ -57,9 +57,9 @@ const Scheduler = () => {
     return () => clearInterval(interval);
   }, []);
   const scheduled = posts.filter((p) => p.status === "scheduled");
-  const published = posts.filter(
-    (p) => p.status === "published" || p.status === "failed",
-  );
+  const published = posts
+    .filter((p) => p.status === "published" || p.status === "failed")
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const togglePlatform = (id: string) =>
     setSelectedPlatforms((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
