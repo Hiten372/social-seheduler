@@ -64,6 +64,8 @@ const Scheduler = () => {
     setSelectedPlatforms((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
     );
+  const limits: Record<string, number> = { twitter: 280, linkedin: 3000, instagram: 2200, facebook: 63206 };
+  const limit = Math.min(63206, ...selectedPlatforms.map(id => limits[id]));
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedPlatforms.length === 0) {
@@ -74,8 +76,16 @@ const Scheduler = () => {
       toast.error("Select date and time");
       return;
     }
+    if (content.length > limit) {
+      toast.error("Shorten this post to " + limit + " characters for the selected platforms.");
+      return;
+    }
+    if (selectedPlatforms.includes("instagram") && !mediaFile) {
+      toast.error("Instagram requires an image");
+      return;
+    }
     if (mediaFile && !mediaFile.type.startsWith("image/")) {
-      toast.error("Please select an image for LinkedIn");
+      toast.error("Please select an image");
       return;
     }
     const scheduledFor = new Date(
@@ -159,16 +169,15 @@ const Scheduler = () => {
               <textarea
                 required
                 rows={5}
-                maxLength={3000}
                 placeholder="What do you want to share today?"
                 className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-salte-900 text-sm placeholder-slate-400 outline-none resize-none"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
               />
               <div
-                className={`text-right text-xs mt-1 font-medium ${content.length > 3000 ? "text-red-500" : "text-slate-400"}`}
+                className={`text-right text-xs mt-1 font-medium ${content.length > limit ? "text-red-500" : "text-slate-400"}`}
               >
-                {content.length}/3000
+                {content.length}/{limit}
               </div>
             </div>
 

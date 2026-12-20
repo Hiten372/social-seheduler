@@ -1,8 +1,19 @@
+import axios from "axios";
+import { publishFacebook } from "./publishers/facebookPublisher.js";
+import { publishInstagram } from "./publishers/instagramPublisher.js";
 import { publishLinkedIn, publishingError } from "./publishers/linkedinPublisher.js";
+import { publishTwitter } from "./publishers/twitterPublisher.js";
 import cron from "node-cron";
 import { Post } from "../models/Post.js";
 import { Account } from "../models/Accounts.js";
 import { ActivityLog } from "../models/ActivityLog.js";
+
+const publishers = {
+  facebook: publishFacebook,
+  instagram: publishInstagram,
+  linkedin: publishLinkedIn,
+  twitter: publishTwitter,
+};
 
 export const initScheduler = () => {
   cron.schedule("* * * * * ", async () => {
@@ -22,34 +33,44 @@ export const initScheduler = () => {
         );
         if (!post) continue;
         try {
-          if (!post.platforms.length || post.platforms.some(p => p !== "linkedin")) {
-            throw new Error("Only LinkedIn member posts are supported");
+          const platforms = [...new Set(post.platforms)];
+          if (!platforms.length || platforms.some(p => !Object.prototype.hasOwnProperty.call(publishers, p))) {
+            throw new Error("Unsupported publishing destination");
           }
           const accounts = await Account.find({
             user: post.user,
-            platform: "linkedin",
+            platform: { $in: platforms },
             providerAccountId: { $type: "string" },
             status: "connected",
-          }).select({ "+accessToken": 1 });
-          if (!accounts.length) {
-            throw new Error("Connect LinkedIn before publishing");
-          }
-          const jobs = accounts.map(async account => {
+          }).select({ "+accessToken": 1, "+refreshToken": 1 });
+          const jobs = platforms.map(async platform => {
+            const matches = accounts.filter(a => a.platform === platform);
+            if (matches.length !== 1) throw new Error("Connect exactly one account");
+            const account = matches[0];
             try {
-              await publishLinkedIn(account, post);
+              const publish = publishers[platform as keyof typeof publishers];
+              await publish(account, post);
             } catch (error: any) {
-              if (error.response?.status === 401 || account.tokenExpiresAt && account.tokenExpiresAt <= new Date()) {
+              const code = error.response?.data?.error?.code;
+              if (error.response?.status === 401 || code === 190 ||
+                  error.response?.data?.error === "invalid_grant" ||
+                  (platform === "linkedin" && account.tokenExpiresAt && account.tokenExpiresAt <= new Date())) {
                 await Account.updateOne({ _id: account._id, accessToken: account.accessToken },
                   { $set: { status: "reconnect_required" } });
-                throw new Error("Reconnect LinkedIn before publishing");
+                throw new Error("Reconnect " + platform + " before publishing");
               }
-              throw publishingError(error);
+              if (platform === "linkedin") throw publishingError(error);
+              if (axios.isAxiosError(error)) {
+                throw new Error(error.response ? "HTTP " + error.response.status +
+                  (Number.isInteger(code) ? " (code " + code + ")" : "") : "Provider unavailable");
+              }
+              throw error;
             }
           });
           const results = await Promise.allSettled(jobs);
-          const failure = results.find(r => r.status === "rejected");
-          if (failure?.status === "rejected") {
-            throw new Error(failure.reason.message + (jobs.length > 1 ? ". Check other LinkedIn accounts before retrying." : ""));
+          if (results.some(result => result.status === "rejected")) {
+            throw new Error(results.map((r, i) => platforms[i] + " - " +
+              (r.status === "fulfilled" ? "published" : r.reason.message)).join(", "));
           }
           post.status = "published";
           await post.save();
@@ -61,7 +82,7 @@ export const initScheduler = () => {
           });
         } catch (err: any) {
           if (post.status === "published") {
-            console.error("LinkedIn accepted the post but recording publication failed", post._id, err.message);
+            console.error("Providers accepted the post but recording publication failed", post._id, err.message);
             continue;
           }
           console.error(

@@ -23,16 +23,16 @@ export default function PrivacyPolicy() {
             along with scheduling times and publishing history.</p>
         </section>
         <section>
-          <h2>How we use your LinkedIn information</h2>
-          <p>When you connect LinkedIn, we store your member identifier,
+          <h2>How we use connected accounts</h2>
+          <p>When you connect LinkedIn, X, a Facebook Page or a professional Instagram account, we store your account identifier,
             display name or handle, profile image URL and connection status.
             We use these details to show you which account is connected and to
-            send the posts you choose to publish or schedule directly to LinkedIn.</p>
+            send the posts you choose to publish or schedule directly to the selected platforms.</p>
         </section>
         <section>
           <h2>Access tokens and security</h2>
-          <p>You authorize access through LinkedIn without giving Scheduler your
-            LinkedIn password. Scheduler encrypts access and refresh tokens before
+          <p>You authorize access through each provider without giving Scheduler your
+            social account password. Scheduler encrypts access and refresh tokens before
             storing them and excludes them from account details sent to your browser.</p>
         </section>
         <section>
@@ -42,12 +42,12 @@ export default function PrivacyPolicy() {
             to Google Gemini to create suggested content.</p>
         </section>
         <section>
-          <h2>Disconnect your LinkedIn account</h2>
+          <h2>Disconnect a social account</h2>
           <p>Sign in, open <Link to="/accounts">Accounts</Link>, and select the
-            plug icon labeled “Disconnect account” beside LinkedIn. Confirm
+            plug icon labeled “Disconnect account” beside the account. Confirm
             to remove the connection and stored tokens from Scheduler. Disconnecting
-            leaves your Scheduler content and previously published LinkedIn
-            posts in place. You can remove published posts directly on LinkedIn.</p>
+            leaves your Scheduler content and previously published social
+            posts in place. You can remove published posts on the platform that published them.</p>
         </section>
         <section className="rounded-2xl bg-slate-50 p-6">
           <h2>Data deletion and contact</h2>

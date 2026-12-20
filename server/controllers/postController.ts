@@ -7,7 +7,8 @@ import { Readable } from "stream";
 import { Generation } from "../models/Generation.js";
 import { Post } from "../models/Post.js";
 
-type Platform = "linkedin";
+const limits = { linkedin: 3000, twitter: 280, facebook: 63206, instagram: 2200 };
+type Platform = keyof typeof limits;
 // POST /api/posts/generations
 export const generatePost = async (
   req: AuthRequest,
@@ -198,11 +199,6 @@ export const schedulePosts = async (
       return;
     }
 
-    if (content.length > 3000) {
-      res.status(400).json({ success: false, message: "LinkedIn posts cannot exceed 3,000 characters" });
-      return;
-    }
-
     // Validate scheduled date
     const scheduledDate = new Date(scheduledFor);
 
@@ -234,7 +230,7 @@ export const schedulePosts = async (
     }
 
     // parse platforms if it comes as a stringified array from formData
-    const isPlatform = (value: unknown): value is Platform => value === "linkedin";
+    const isPlatform = (value: unknown): value is Platform => typeof value === "string" && Object.prototype.hasOwnProperty.call(limits, value);
     // Parse platforms from the request
     let rawPlatforms: unknown[] = [];
 
@@ -271,7 +267,17 @@ export const schedulePosts = async (
     // Only valid platform names are assigned here
     const parsedPlatforms: Platform[] = normalizedPlatforms.filter(isPlatform);
     if (req.file?.mimetype.startsWith("video/") || req.body.mediaType === "video") {
-      res.status(400).json({ message: "LinkedIn supports text or one image in this app" });
+      res.status(400).json({ message: "Only image attachments are supported" });
+      return;
+    }
+    for (const platform of parsedPlatforms) {
+      if (content.length > limits[platform]) {
+        res.status(400).json({ message: platform + " limit is " + limits[platform] + " characters" });
+        return;
+      }
+    }
+    if (parsedPlatforms.includes("instagram") && !req.file && !req.body.mediaUrl) {
+      res.status(400).json({ message: "Instagram requires an image" });
       return;
     }
     if (parsedPlatforms.length === 0) {

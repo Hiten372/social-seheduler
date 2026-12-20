@@ -11,7 +11,7 @@ export const getAccounts = async (
 ): Promise<void> => {
   try {
     const accounts = await Account.find({
-      user: req.user._id, platform: "linkedin", providerAccountId: { $type: "string" },
+      user: req.user._id, platform: { $in: ["linkedin", "twitter", "facebook", "instagram"] }, providerAccountId: { $type: "string" },
     });
 
     res.json(accounts.map(serializeAccount));

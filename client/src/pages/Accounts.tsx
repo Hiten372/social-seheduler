@@ -10,12 +10,15 @@ const Accounts = () => {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [showPlatformPicker, setShowPlatformPicker] = useState(false);
-  const fetchAccounts = async (connected = false) => {
+  const [selection, setSelection] = useState<{
+    ticket: string; platform: string; choices: { id: string; handle: string }[];
+  } | null>(null);
+  const fetchAccounts = async (connected?: string | null) => {
     try {
       const { data } = await api.get("/api/accounts");
       setAccounts(data);
-      if (connected && data.some((a: any) => a.platform === "linkedin" && a.status === "connected")) {
-        toast.success("LinkedIn connected!");
+      if (connected && data.some((a: any) => a.platform === connected && a.status === "connected")) {
+        toast.success((PLATFORMS.find(p => p.id === connected)?.name || "Account") + " connected!");
       }
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Failed to load accounts");
@@ -24,9 +27,29 @@ const Accounts = () => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     window.history.replaceState({}, document.title, window.location.pathname);
-    if (params.has("error")) toast.error("LinkedIn connection failed. Please try again.");
-    fetchAccounts(params.get("connected") === "linkedin");
+    const error = params.get("error");
+    if (error) toast.error(error === "no_instagram"
+      ? "Choose a Facebook Page linked to a professional Instagram account."
+      : error === "no_facebook" ? "Grant access to a Facebook Page you manage." : "Connection failed. Please try again.");
+    const ticket = params.get("choose");
+    if (ticket) {
+      api.get("/api/oauth/choices/" + encodeURIComponent(ticket))
+        .then(({ data }) => setSelection({ ...data, ticket }))
+        .catch(() => toast.error("Account selection expired. Connect again."));
+    }
+    fetchAccounts(params.get("connected"));
   }, []);
+  const selectAccount = async (id: string) => {
+    if (!selection) return;
+    const { ticket, platform } = selection;
+    setSelection(null);
+    try {
+      await api.post("/api/oauth/choices/" + encodeURIComponent(ticket), { id });
+      await fetchAccounts(platform);
+    } catch {
+      toast.error("Could not save your choice. Please connect again.");
+    }
+  };
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
     try {
@@ -73,6 +96,18 @@ const Accounts = () => {
           Connect Account
         </button>
       </div>
+      {selection && (
+        <div className="rounded-xl border bg-white p-5 space-y-3">
+          <h3 className="font-medium">Choose the {selection.platform === "facebook" ? "Facebook Page" : "Instagram account"} for publishing</h3>
+          {selection.choices.map(choice => (
+            <button key={choice.id} onClick={() => selectAccount(choice.id)}
+              className="block w-full text-left rounded-lg border p-3 hover:bg-red-50">
+              {choice.handle} <span className="text-xs text-slate-500">{choice.id}</span>
+            </button>
+          ))}
+          <button onClick={() => setSelection(null)}>Cancel</button>
+        </div>
+      )}
       {/*platform picker modal*/}
       {showPlatformPicker && (
         <PlatformPickerModal

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-refresh/only-export-components */
 
+import { SiFacebook, SiInstagram, SiX } from "@icons-pack/react-simple-icons";
 import React from "react";
 import img_1 from "./img-1.jpg";
 import img_2 from "./img-2.jpg";
@@ -28,6 +29,9 @@ export interface Platform {
 }
 
 export const PLATFORMS: Platform[] = [
+  { id: "twitter", name: "X", icon: SiX, description: "Publish text and images to X" },
+  { id: "facebook", name: "Facebook", icon: SiFacebook, description: "Publish to a Facebook Page" },
+  { id: "instagram", name: "Instagram", icon: SiInstagram, description: "Professional account linked to a Facebook Page" },
   {
     id: "linkedin",
     name: "LinkedIn",

@@ -4,7 +4,7 @@
 
 Social Scheduler is a full-stack social media management application that helps users create, manage, and schedule social media posts from one centralized dashboard.
 
-It integrates social media account management through **LinkedIn**, AI-powered content generation through **Google Gemini**, AI image generation through **Pollinations AI**, and media storage through **Cloudinary**.
+It integrates social media account management through **LinkedIn, X, Facebook Pages and Instagram**, AI-powered content generation through **Google Gemini**, AI image generation through **Pollinations AI**, and media storage through **Cloudinary**.
 
 The goal is to simplify social media management, reduce repetitive work, and make content publishing more efficient.
 
@@ -29,19 +29,19 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 ### 🔗 2. Social Media Account Management
 
-- Connect social media accounts using LinkedIn OAuth.
+- Connect social media accounts using each provider?s OAuth flow.
 - Synchronize connected accounts.
 - View connected account information.
 - Disconnect social media accounts.
 
 **Integrated Platforms:**
 
-- LinkedIn member profiles only. Connect your profile again if you previously used an external publishing provider.
+- LinkedIn member profiles, X accounts, Facebook Pages and Instagram professional accounts linked to a Facebook Page. Connect your profile again if you previously used an external publishing provider.
 
 ### 📅 3. Post Scheduler
 
 - Create and schedule social media posts.
-- Select your connected LinkedIn profile.
+- Select one or more connected platforms.
 - Choose a custom publishing date and time.
 - Upload one image per post.
 - View upcoming scheduled posts.
@@ -66,7 +66,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 - Automatically process scheduled posts using a backend cron job.
 - Check for posts that are due for publishing.
 - Retrieve connected social media accounts.
-- Send publishing requests to LinkedIn.
+- Send publishing requests to each selected platform.
 - Record publishing activity.
 
 ### 🔐 6. Authentication & Security
@@ -121,7 +121,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 | Service           | Purpose                                     |
 | ----------------- | ------------------------------------------- |
-| LinkedIn API        | Social account authorization and publishing |
+| LinkedIn, X and Meta APIs | Social account authorization and publishing |
 | Google Gemini API | AI content generation                       |
 | Pollinations AI   | AI image generation                         |
 | Cloudinary        | Image storage                     |
@@ -144,7 +144,7 @@ The application follows a frontend-backend architecture.
           ┌────────────┼────────────┐
           |            |            |
           ▼            ▼            ▼
-       MongoDB       LinkedIn      AI Services
+       MongoDB       Providers      AI Services
           |            |         /       \
           |            |        ▼         ▼
           |            |     Gemini   Pollinations
@@ -174,7 +174,7 @@ The application follows a frontend-backend architecture.
 ### 2. Social Account Connection
 
 - The user selects a social media platform.
-- The backend requests an authorization URL from LinkedIn.
+- The backend builds the provider authorization URL.
 - The user authorizes their social account through the provider.
 - The callback saves the member ID and encrypted credentials.
 - Account information is stored in MongoDB.
@@ -200,9 +200,9 @@ The application follows a frontend-backend architecture.
 
 - A Node-Cron task checks scheduled posts every minute.
 - Due posts are retrieved from MongoDB.
-- The backend identifies the user's connected LinkedIn accounts.
-- The publishing request is sent to LinkedIn.
-- Posts are public on the connected LinkedIn member profile.
+- The backend identifies the user's connected accounts.
+- The scheduler sends requests to each selected provider.
+- Check activity for individual platform results before retrying a partially published post.
 
 ---
 
@@ -465,8 +465,8 @@ Authorization: Bearer YOUR_JWT_TOKEN
 
 | Method | Endpoint                   | Description                       | Access    |
 | ------ | -------------------------- | --------------------------------- | --------- |
-| GET    | `/api/oauth/linkedin/url` | Generate social authorization URL | Protected |
-| GET | /api/oauth/linkedin/callback | Complete LinkedIn OAuth | One-time state |
+| GET    | `/api/oauth/:platform/url` | Generate social authorization URL | Protected |
+| GET | /api/oauth/linkedin/callback | Complete provider OAuth | One-time state |
 
 ### Posts & Scheduling
 
@@ -551,3 +551,34 @@ If you find this project interesting, consider giving the repository a star ⭐
 Suggestions, feedback, and contributions are welcome.
 
 **Built with ❤️ using React, TypeScript, Node.js, Express.js, and MongoDB.**
+
+## Configure X, Facebook and Instagram
+
+Set these variables on the backend service. Register each exact callback URL in its provider dashboard. For a separate test deployment, substitute its public HTTPS origin in both places. Keep credentials out of the frontend and Git.
+
+```dotenv
+FRONTEND_URL=https://social-sehedulerr.vercel.app
+X_CLIENT_ID=
+X_CLIENT_SECRET=
+X_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/twitter/callback
+META_APP_ID=
+META_APP_SECRET=
+META_GRAPH_VERSION=v27.0
+FACEBOOK_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/facebook/callback
+INSTAGRAM_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/instagram/callback
+```
+
+Keep the existing TOKEN_ENCRYPTION_KEY, LinkedIn credentials and Cloudinary settings. Deploy both the client and the server. Open Accounts and connect each platform separately.
+
+- **X** ? Use a confidential web app with OAuth 2.0 authorization code and PKCE. Enable read and write access. The app requests tweet.read, tweet.write, users.read, media and offline.access. Ensure your API plan allows creating posts and uploading media. See [X OAuth](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code) and [media upload](https://docs.x.com/x-api/media/upload-media).
+- **Facebook** ? Configure Facebook Login in your Meta app. Grant pages_show_list, pages_read_engagement and pages_manage_posts for a Page where you can create posts. Personal profiles are unsupported. See [Page feed](https://developers.facebook.com/docs/graph-api/reference/page/feed/).
+- **Instagram** ? Use the same Meta app with Instagram API with Facebook Login. Link a professional Instagram account to a Facebook Page you manage. Grant pages_show_list, pages_read_engagement, instagram_basic and instagram_content_publish. Authorize the linked Page and choose the account if prompted. See [Instagram publishing](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/content-publishing/).
+- Test with app roles first. Complete provider review and obtain required access for other users before public rollout.
+
+### Publishing behavior
+
+Select one connected account per platform. The scheduler uses the connection active at publishing time. X and Facebook accept text with an optional image. Instagram requires an image. Instagram uses a padded 4:5 JPEG from Cloudinary. X images must fit in 5 MB. The composer applies the lowest selected text limit. X uses a simple 280-character check here, so X may count URLs, emoji or other characters differently. Video, carousels and threads are unsupported.
+
+X tokens refresh when needed. Reconnect on permission or token expiry. A partially successful post is marked failed and the activity entry lists each outcome. Retry only failed destinations after checking the provider.
+
+Run the mocked tests from server with `node --import tsx --test linkedin.test.mjs providers.test.mjs`.
