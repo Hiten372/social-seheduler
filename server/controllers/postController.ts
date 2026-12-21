@@ -141,6 +141,33 @@ export const generatePost = async (
   }
 };
 
+export const updateGeneration = async (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+  const content = req.body?.content;
+  if (typeof id !== "string" || !/^[a-f\d]{24}$/i.test(id)) {
+    res.status(400).json({ message: "Invalid generation ID" });
+    return;
+  }
+  if (typeof content !== "string" || !content.trim()) {
+    res.status(400).json({ message: "Content cannot be empty" });
+    return;
+  }
+  try {
+    const generation = await Generation.findOneAndUpdate(
+      { _id: id, user: req.user?._id },
+      { $set: { content: content.trim() } },
+      { new: true, runValidators: true },
+    );
+    if (!generation) {
+      res.status(404).json({ message: "Generation not found" });
+      return;
+    }
+    res.json(generation);
+  } catch {
+    res.status(500).json({ message: "Could not save content" });
+  }
+};
+
 //Get Generations
 //GET /api/get/generations
 export const getGenerations = async (

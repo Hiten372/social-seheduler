@@ -6,6 +6,7 @@ import {
   ClockIcon,
   HistoryIcon,
   Loader2Icon,
+  PencilIcon,
   TimerIcon,
   Wand2Icon,
   XIcon,
@@ -19,6 +20,28 @@ const AiComposer = () => {
   const [generateImage, setGenerateImage] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [generations, setGenerations] = useState<any[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const saveGeneration = async () => {
+    if (!editingId || saving || !draft.trim()) return;
+    setSaving(true);
+    try {
+      const { data } = await api.patch(`/api/posts/generations/${editingId}`, {
+        content: draft,
+      });
+      setGenerations((items) =>
+        items.map((item) => (item._id === editingId ? data : item)),
+      );
+      setEditingId(null);
+      toast.success("Content saved");
+    } catch {
+      toast.error("Could not save content. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   //Scheduling state
   const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
@@ -225,9 +248,21 @@ const AiComposer = () => {
                     {gen.tone}
                   </span>
                 </div>
-                <p className="text-sm text-slate-600 wrap-anywhere line-clamp-3 leading-relaxed flex-1">
-                  {gen.content}
-                </p>
+                {editingId === gen._id ? (
+                  <textarea
+                    autoFocus
+                    aria-label="Generated content"
+                    rows={6}
+                    disabled={saving}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-700 focus:outline-red-400"
+                  />
+                ) : (
+                  <p className="text-sm text-slate-600 wrap-anywhere whitespace-pre-wrap line-clamp-3 leading-relaxed flex-1">
+                    {gen.content}
+                  </p>
+                )}
                 {gen.mediaUrl && (
                   <div className="rounded-xl overflow-hidden border border-slate-50 bg-slate-50">
                     <img
@@ -237,12 +272,43 @@ const AiComposer = () => {
                   </div>
                 )}
                 <div className="flex items-center gap-2 pt-2">
-                  <button
-                    onClick={() => setActiveScheduler(gen)}
-                    className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all"
-                  >
-                    Schedule post
-                  </button>
+                  {editingId === gen._id ? (
+                    <>
+                      <button
+                        disabled={saving || !draft.trim()}
+                        onClick={saveGeneration}
+                        className="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs py-2.5 rounded-lg disabled:opacity-50"
+                      >
+                        {saving ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        disabled={saving}
+                        onClick={() => setEditingId(null)}
+                        className="text-xs text-slate-600 px-3 py-2.5 rounded-lg hover:bg-slate-100"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        disabled={editingId !== null}
+                        onClick={() => {
+                          setDraft(gen.content);
+                          setEditingId(gen._id);
+                        }}
+                        className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs text-slate-600 hover:bg-red-50 hover:text-red-500 disabled:opacity-40"
+                      >
+                        <PencilIcon className="size-4" /> Edit
+                      </button>
+                      <button
+                        onClick={() => setActiveScheduler(gen)}
+                        className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all"
+                      >
+                        Schedule post
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
