@@ -1,4 +1,4 @@
-import { disconnectZernio } from "../services/zernio.js";
+import { disconnectZernio, respondZernioError } from "../services/zernio.js";
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { Account, activeProviders } from "../models/Accounts.js";
@@ -39,9 +39,9 @@ export const dissconnectAccount = async (
     }
     if (account.zernioAccountId && account.platform === "instagram") {
       try {
-        await disconnectZernio(account.zernioAccountId);
-      } catch {
-        res.status(502).json({ message: "Could not disconnect from Zernio. Try again." });
+        await disconnectZernio(account.zernioAccountId, String(account._id));
+      } catch (error) {
+        respondZernioError(res, error, "Could not disconnect from Zernio.");
         return;
       }
     }

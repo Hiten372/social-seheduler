@@ -14,7 +14,7 @@ Object.assign(process.env, {
 });
 const { publishFacebook } = await import("./services/publishers/facebookPublisher.ts");
 const { connect, callback, choose } = await import("./controllers/providerController.ts");
-const { connectZernio, syncZernio, publishZernio } = await import("./services/zernio.ts");
+const { connectZernio, syncZernio, publishZernio, disconnectZernio } = await import("./services/zernio.ts");
 const { publishTwitter } = await import("./services/publishers/twitterPublisher.ts");
 const { decryptToken } = await import("./utils/encryption.ts");
 const mediaUrl = "https://res.cloudinary.com/test/image/upload/test.jpg";
@@ -69,78 +69,108 @@ test("twitter authorization and image publishing", async t => {
   await assert.rejects(publishTwitter(account, { mediaUrl: "https://other.example/image" }));
 });
 
-{
-  const platform = "instagram";
-  test(platform + " connects and posts only through Zernio", async t => {
-    const user = { _id: "user", zernioProfileId: "profile" };
-    let result, saved, body;
-    const res = {
-      set() { return this; }, status(n) { assert.fail(String(n)); },
-      json(data) { result = data; },
-    };
-    t.mock.method(axios, "get", (url, opts) => {
-      assert.equal(opts.headers.Authorization, "Bearer test");
-      assert.equal(opts.params.profileId, "profile");
-      if (url === "https://zernio.com/api/v1/connect/" + platform) {
-        assert.equal(opts.params.redirect_url, "https://app.example/accounts?zernio=" + platform);
-        return { data: { authUrl: "https://example.org/login" } };
-      }
-      assert.equal(url, "https://zernio.com/api/v1/accounts");
-      return { data: { accounts: [
-        { platform, _id: "other", profileId: "different" },
-        { platform: "twitter", _id: "x" },
-        { platform, _id: "z", profileId: { _id: "profile" }, username: "test" },
-      ] } };
-    });
-    t.mock.method(Account, "findOneAndUpdate", (filter, update) => {
-      assert.equal(filter.user, user._id);
-      saved = update.$set;
-    });
-    await connectZernio({ user }, res);
-    assert.equal(result.url, "https://example.org/login");
-    await syncZernio({ user }, res);
-    assert.equal(saved.zernioAccountId, "z");
-    t.mock.method(axios, "post", (url, payload) => {
-      assert.equal(url, "https://zernio.com/api/v1/posts");
-      body = payload;
-      return { data: { post: { _id: "post", status: "published" } } };
-    });
-    await publishZernio(saved, { content: "caption", mediaUrl });
-    assert.deepEqual(body.platforms, [{ platform, accountId: "z" }]);
-    assert.equal(body.publishNow, true);
-    assert.match(body.mediaItems[0].url, /c_pad/);
-    await assert.rejects(publishZernio(saved, { content: "text" }), /requires an image/);
-    await assert.rejects(publishZernio(saved, { mediaUrl: "https://other.example/image" }));
-  });
-}
+const base = "https://api.zernio.com/v2";
+const insta = { platform: "instagram", zernioAccountId: "z" };
+const post = { _id: "post", content: "caption", mediaUrl };
 
-test("new Zernio connections save the profile before redirecting", async t => {
+test("Instagram creates a v2 profile and hosted connection", async t => {
   const user = { _id: "user" };
-  t.mock.method(axios, "post", url => {
-    assert.equal(url, "https://zernio.com/api/v1/profiles");
-    return { data: { profile: { _id: "new" } } };
+  t.mock.method(axios, "post", (url, body, opts) => {
+    assert.equal(opts.headers.Authorization, "Bearer test");
+    if (url === base + "/profiles") {
+      assert.equal(opts.headers["Idempotency-Key"], "profile-user");
+      return { data: { id: "profile" } };
+    }
+    assert.equal(url, base + "/connections");
+    assert.deepEqual(body, { profileId: "profile", platform: "instagram",
+      redirectUrl: "https://app.example/accounts?zernio=instagram" });
+    return { data: { id: "c", authUrl: "https://example.org/login" } };
   });
   t.mock.method(User, "findOneAndUpdate", (filter, update) => {
-    assert.equal(filter._id, "user");
+    assert.equal(filter._id, user._id);
     return update.$set;
   });
-  t.mock.method(axios, "get", (_, opts) => {
-    assert.equal(opts.params.profileId, "new");
-    return { data: { authUrl: "https://example.org/login" } };
-  });
   let result;
-  await connectZernio({ user }, {
-    set() { return this; }, json(value) { result = value; },
-  });
+  await connectZernio({ user }, { set() { return this; }, json(data) { result = data; } });
   assert.equal(result.url, "https://example.org/login");
 });
 
-test("Zernio rejects missing links and failed publications", async t => {
-  const post = { content: "caption", mediaUrl };
-  await assert.rejects(publishZernio({ platform: "facebook", providerAccountId: "direct" }, post), /Reconnect/);
-  await assert.rejects(publishZernio({ platform: "facebook", zernioAccountId: "legacy" }, post), /Reconnect/);
-  t.mock.method(axios, "post", () => ({ data: { post: { _id: "id", status: "failed" } } }));
-  await assert.rejects(publishZernio({ platform: "instagram", zernioAccountId: "z" }, post), /did not accept/);
+test("Instagram verifies connection ownership and follows v2 account cursors", async t => {
+  const user = { _id: "user", zernioProfileId: "profile" };
+  const req = { user, body: { connectionId: "c" } };
+  let profileId = "other", saved, status;
+  const res = { status(n) { status = n; return this; }, json() {} };
+  t.mock.method(axios, "get", (url, opts) => {
+    const account = { profileId, platform: "instagram", status: "connected", isActive: true };
+    if (url === base + "/connections/c") return { data: { ...account, id: "c", accountIds: ["z"] } };
+    assert.equal(url, base + "/accounts");
+    assert.equal(opts.params.profileId, user.zernioProfileId);
+    if (!opts.params.cursor) return { data: { data: [{ ...account, id: "other" }],
+      pagination: { hasMore: true, nextCursor: "next" } } };
+    assert.equal(opts.params.cursor, "next");
+    return { data: { data: [{ ...account, id: "z" }], pagination: { hasMore: false } } };
+  });
+  t.mock.method(Account, "findOneAndUpdate", (filter, update) => {
+    assert.equal(filter.user, user._id);
+    saved = update.$set;
+  });
+  await syncZernio(req, res);
+  assert.equal(status, 409);
+  assert.equal(saved, undefined);
+  profileId = "profile";
+  await syncZernio(req, res);
+  assert.equal(saved.zernioAccountId, "z");
+});
+
+test("Instagram publishing waits for the Location job and reuses the post key", async t => {
+  let polls = 0;
+  t.mock.method(axios, "post", (url, body, opts) => {
+    assert.equal(url, base + "/posts");
+    assert.equal(opts.headers["Idempotency-Key"], "instagram-post");
+    assert.deepEqual(body.platforms, [{ platform: "instagram", accountId: "z" }]);
+    assert.equal(body.publishNow, true);
+    assert.match(body.mediaItems[0].url, /c_pad/);
+    return { status: 202, headers: { location: "/v2/jobs/j" }, data: { id: "post" } };
+  });
+  t.mock.method(axios, "get", url => {
+    assert.equal(url, base + "/jobs/j");
+    return { data: { id: "j", status: ["running", "succeeded", "failed"][polls++] } };
+  });
+  await publishZernio(insta, post);
+  assert.equal(polls, 2);
+  await assert.rejects(publishZernio(insta, post), /job failed/);
+  await assert.rejects(publishZernio({ ...insta, platform: "facebook" }, post), /Reconnect/);
+  await assert.rejects(publishZernio(insta, { ...post, mediaUrl: null }), /requires an image/);
+  await assert.rejects(publishZernio(insta, { ...post, mediaUrl: "https://other.example/image" }));
+});
+
+test("Instagram disconnect waits for the deletion job", async t => {
+  t.mock.method(axios, "delete", (url, opts) => {
+    assert.equal(url, base + "/accounts/z");
+    assert.equal(opts.headers["Idempotency-Key"], "disconnect-link-z");
+    return { status: 202, data: { id: "delete" } };
+  });
+  t.mock.method(axios, "get", url => {
+    assert.equal(url, base + "/jobs/delete");
+    return { data: { id: "delete", status: "failed" } };
+  });
+  await assert.rejects(disconnectZernio("z", "link"), /job failed/);
+});
+
+test("v2 rate limits expose retry metadata without the raw response", async t => {
+  t.mock.method(axios, "post", () => {
+    throw { isAxiosError: true, response: { status: 429, headers: { "retry-after": "15" },
+      data: { error: { code: "rate_limited", retryable: true, requestId: "req", message: "private" } } } };
+  });
+  let result;
+  await connectZernio({ user: { zernioProfileId: "profile" } }, {
+    set(name, value) { assert.equal(name, "Retry-After"); assert.equal(value, "15"); },
+    status(code) { assert.equal(code, 429); return this; },
+    json(data) { result = data; },
+  });
+  assert.equal(result.requestId, "req");
+  assert.equal(result.retryable, true);
+  assert.doesNotMatch(result.message, /private/);
 });
 
 test("Facebook Login selects a Page and publishes through Graph API", async t => {

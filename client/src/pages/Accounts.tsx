@@ -39,7 +39,7 @@ const Accounts = () => {
       toast.error(error === "no_facebook" ? "No usable Facebook Page found. Reconnect with a profile that manages a Page and grant Page access." : "Connection failed. Please try again.");
       fetchAccounts();
     } else if (platform === "instagram") {
-      api.post("/api/oauth/" + platform + "/sync", { accountId: params.get("accountId") })
+      api.post("/api/oauth/" + platform + "/sync", { connectionId: params.get("connectionId"), accountId: params.get("accountId") })
         .then(() => fetchAccounts(platform))
         .catch(err => {
           toast.error(err.response?.data?.message || "Could not sync with Zernio.");
