@@ -30,7 +30,7 @@ export interface Platform {
 
 export const PLATFORMS: Platform[] = [
   { id: "twitter", name: "X", icon: SiX, description: "Publish text and images to X" },
-  { id: "facebook", name: "Facebook", icon: SiFacebook, description: "Facebook Page via Zernio" },
+  { id: "facebook", name: "Facebook", icon: SiFacebook, description: "Publish to a Facebook Page" },
   { id: "instagram", name: "Instagram", icon: SiInstagram, description: "Professional account via Zernio" },
   {
     id: "linkedin",

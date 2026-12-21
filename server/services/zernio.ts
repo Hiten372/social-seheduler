@@ -5,7 +5,7 @@ import { Account, type IAccount } from "../models/Accounts.js";
 import { User } from "../models/User.js";
 import { imageUrl, options } from "../utils/publisherMedia.js";
 
-type Destination = "facebook" | "instagram";
+const platform = "instagram";
 const base = "https://zernio.com/api/v1";
 
 function auth() {
@@ -30,7 +30,7 @@ async function profileFor(user: AuthRequest["user"]) {
   return profileId;
 }
 
-export const connectZernio = (platform: Destination) => async (req: AuthRequest, res: Response) => {
+export const connectZernio = async (req: AuthRequest, res: Response) => {
   if (!process.env.ZERNIO_API_KEY || !process.env.FRONTEND_URL) {
     res.status(503).json({ message: "Configure ZERNIO_API_KEY and FRONTEND_URL on the server" });
     return;
@@ -50,7 +50,7 @@ export const connectZernio = (platform: Destination) => async (req: AuthRequest,
   }
 };
 
-export const syncZernio = (platform: Destination) => async (req: AuthRequest, res: Response) => {
+export const syncZernio = async (req: AuthRequest, res: Response) => {
   const profileId = req.user.zernioProfileId;
   if (!profileId) {
     res.status(400).json({ message: "Start the connection again." });
@@ -89,17 +89,16 @@ export async function disconnectZernio(id: string) {
 
 export async function publishZernio(account: IAccount, post: { content?: string | null; mediaUrl?: string | null }) {
   const { platform, zernioAccountId } = account;
-  if (!zernioAccountId || (platform !== "facebook" && platform !== "instagram")) {
+  if (!zernioAccountId || platform !== "instagram") {
     throw new Error("Reconnect through Zernio");
   }
-  const instagram = platform === "instagram";
-  if (instagram && !post.mediaUrl) throw new Error("Instagram requires an image");
+  if (!post.mediaUrl) throw new Error("Instagram requires an image");
   const { data } = await axios.post(base + "/posts", {
     content: post.content || "",
     publishNow: true,
     platforms: [{ platform, accountId: zernioAccountId }],
     ...(post.mediaUrl ? { mediaItems: [{ type: "image",
-      url: imageUrl(post.mediaUrl, instagram ? "c_pad,w_1080,h_1350,b_black,f_jpg" : "") }] } : {}),
+      url: imageUrl(post.mediaUrl, "c_pad,w_1080,h_1350,b_black,f_jpg") }] } : {}),
   }, { ...auth(), timeout: 90000 });
   const result = data?.post ?? data;
   if (!(result?._id || result?.id) || ["failed", "partial", "draft"].includes(result.status) ||

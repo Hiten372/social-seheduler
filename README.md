@@ -36,7 +36,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 **Integrated Platforms:**
 
-- LinkedIn member profiles, X accounts, Facebook Pages and Instagram professional accounts. Facebook and Instagram use Zernio. X and LinkedIn connect directly.
+- LinkedIn member profiles, X accounts, Facebook Pages and Instagram professional accounts. Instagram uses Zernio. Facebook, X and LinkedIn connect directly.
 
 ### 📅 3. Post Scheduler
 
@@ -561,13 +561,18 @@ FRONTEND_URL=https://social-sehedulerr.vercel.app
 X_CLIENT_ID=
 X_CLIENT_SECRET=
 X_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/twitter/callback
+META_APP_ID=
+META_APP_SECRET=
+META_GRAPH_VERSION=v27.0
+FACEBOOK_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/facebook/callback
 ZERNIO_API_KEY=
 ```
 
 Keep the existing TOKEN_ENCRYPTION_KEY, LinkedIn credentials and Cloudinary settings. Deploy both the client and the server. Open Accounts and connect each platform separately.
 
 - **X** ? Use a confidential web app with OAuth 2.0 authorization code and PKCE. Enable read and write access. The app requests tweet.read, tweet.write, users.read, media and offline.access. Ensure your API plan allows creating posts and uploading media. See [X OAuth](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code) and [media upload](https://docs.x.com/x-api/media/upload-media).
-- **Facebook and Instagram** use [Zernio](https://docs.zernio.com/) for connection, disconnection and publishing. Use a server key from the original workspace with profile, account and post access. Existing Zernio profile IDs are reused. The return URL is FRONTEND_URL/accounts with a zernio query parameter. Reconnect any accounts previously authorized directly through Meta before scheduled posts run. Direct Meta credentials are no longer used.
+- **Facebook** uses Facebook Login and Graph API. Register FACEBOOK_REDIRECT_URI as a valid OAuth redirect URI in Meta. Grant pages_show_list, pages_read_engagement and pages_manage_posts. Reconnect Facebook Pages previously linked through Zernio before scheduled posts run.
+- **Instagram** uses [Zernio](https://docs.zernio.com/) for connection, disconnection and publishing. Use a server key from the original workspace with profile, account and post access. Existing Zernio profile IDs are reused. The return URL is FRONTEND_URL/accounts with a zernio query parameter.
 - The scheduler submits one publishNow request per Zernio destination. Published means Zernio accepted the request. Check Zernio for final delivery if processing continues asynchronously.
 
 ### Publishing behavior

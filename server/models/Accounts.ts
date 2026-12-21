@@ -182,5 +182,6 @@ export const Account = mongoose.model<IAccount>("Account", accountSchema);
 
 export const activeProviders: mongoose.QueryFilter<IAccount>[] = [
   { platform: { $in: ["twitter", "linkedin"] }, providerAccountId: { $type: "string" } },
-  { platform: { $in: ["facebook", "instagram"] }, zernioAccountId: { $type: "string" } },
+  { platform: "facebook", providerAccountId: { $type: "string" }, zernioAccountId: { $exists: false } },
+  { platform: "instagram", zernioAccountId: { $type: "string" } },
 ];

@@ -8,10 +8,12 @@ import { OAuthState } from "./models/OAuthState.ts";
 Object.assign(process.env, {
   TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 2).toString("base64"),
   FRONTEND_URL: "https://app.example", CLOUDINARY_CLOUD_NAME: "test",
+  META_APP_ID: "id", META_APP_SECRET: "secret", FACEBOOK_REDIRECT_URI: "https://api.example/facebook",
   ZERNIO_API_KEY: "test", X_CLIENT_ID: "id", X_CLIENT_SECRET: "secret",
   X_REDIRECT_URI: "https://api.example/twitter",
 });
-const { connect, callback } = await import("./controllers/providerController.ts");
+const { publishFacebook } = await import("./services/publishers/facebookPublisher.ts");
+const { connect, callback, choose } = await import("./controllers/providerController.ts");
 const { connectZernio, syncZernio, publishZernio } = await import("./services/zernio.ts");
 const { publishTwitter } = await import("./services/publishers/twitterPublisher.ts");
 const { decryptToken } = await import("./utils/encryption.ts");
@@ -67,7 +69,8 @@ test("twitter authorization and image publishing", async t => {
   await assert.rejects(publishTwitter(account, { mediaUrl: "https://other.example/image" }));
 });
 
-for (const platform of ["facebook", "instagram"]) {
+{
+  const platform = "instagram";
   test(platform + " connects and posts only through Zernio", async t => {
     const user = { _id: "user", zernioProfileId: "profile" };
     let result, saved, body;
@@ -93,9 +96,9 @@ for (const platform of ["facebook", "instagram"]) {
       assert.equal(filter.user, user._id);
       saved = update.$set;
     });
-    await connectZernio(platform)({ user }, res);
+    await connectZernio({ user }, res);
     assert.equal(result.url, "https://example.org/login");
-    await syncZernio(platform)({ user }, res);
+    await syncZernio({ user }, res);
     assert.equal(saved.zernioAccountId, "z");
     t.mock.method(axios, "post", (url, payload) => {
       assert.equal(url, "https://zernio.com/api/v1/posts");
@@ -105,14 +108,8 @@ for (const platform of ["facebook", "instagram"]) {
     await publishZernio(saved, { content: "caption", mediaUrl });
     assert.deepEqual(body.platforms, [{ platform, accountId: "z" }]);
     assert.equal(body.publishNow, true);
-    if (platform === "instagram") {
-      assert.match(body.mediaItems[0].url, /c_pad/);
-      await assert.rejects(publishZernio(saved, { content: "text" }), /requires an image/);
-    } else {
-      assert.equal(body.mediaItems[0].url, mediaUrl);
-      await publishZernio(saved, { content: "text" });
-      assert.equal(body.mediaItems, undefined);
-    }
+    assert.match(body.mediaItems[0].url, /c_pad/);
+    await assert.rejects(publishZernio(saved, { content: "text" }), /requires an image/);
     await assert.rejects(publishZernio(saved, { mediaUrl: "https://other.example/image" }));
   });
 }
@@ -132,15 +129,59 @@ test("new Zernio connections save the profile before redirecting", async t => {
     return { data: { authUrl: "https://example.org/login" } };
   });
   let result;
-  await connectZernio("facebook")({ user }, {
+  await connectZernio({ user }, {
     set() { return this; }, json(value) { result = value; },
   });
   assert.equal(result.url, "https://example.org/login");
 });
 
 test("Zernio rejects missing links and failed publications", async t => {
-  const post = { content: "caption" };
+  const post = { content: "caption", mediaUrl };
   await assert.rejects(publishZernio({ platform: "facebook", providerAccountId: "direct" }, post), /Reconnect/);
+  await assert.rejects(publishZernio({ platform: "facebook", zernioAccountId: "legacy" }, post), /Reconnect/);
   t.mock.method(axios, "post", () => ({ data: { post: { _id: "id", status: "failed" } } }));
-  await assert.rejects(publishZernio({ platform: "facebook", zernioAccountId: "z" }, post), /did not accept/);
+  await assert.rejects(publishZernio({ platform: "instagram", zernioAccountId: "z" }, post), /did not accept/);
+});
+
+test("Facebook Login selects a Page and publishes through Graph API", async t => {
+  const user = { _id: "123456789012345678901234" };
+  const params = { platform: "facebook" };
+  let session, result, account;
+  const res = {
+    set() { return this; }, json(data) { result = data; }, redirect(url) { result = url; },
+  };
+  t.mock.method(OAuthState, "create", data => { session = new OAuthState(data); });
+  t.mock.method(OAuthState, "findOneAndDelete", filter => {
+    assert.equal(filter.platform, session.platform);
+    assert.equal(filter.state, session.state);
+    return session;
+  });
+  t.mock.method(Account, "findOneAndUpdate", (filter, update) => { account = { ...filter, ...update.$set }; });
+  t.mock.method(axios, "get", url => {
+    assert.equal(new URL(url).hostname, "graph.facebook.com");
+    if (url.endsWith("/oauth/access_token")) return { data: { access_token: "userToken" } };
+    assert.ok(url.endsWith("/me/accounts"));
+    return { data: { data: [
+      { id: "1", name: "First", access_token: "first" },
+      { id: "2", name: "Second", access_token: "second" },
+    ] } };
+  });
+  await connect({ user, params }, res);
+  const url = new URL(result.url);
+  assert.equal(url.hostname, "www.facebook.com");
+  assert.equal(url.searchParams.get("scope"), "pages_show_list,pages_read_engagement,pages_manage_posts");
+  await callback({ params, query: { state: session.state, code: "code" } }, res);
+  const ticket = new URL(result).searchParams.get("choose");
+  await choose({ user, params: { ticket }, method: "POST", body: { id: "2" } }, res);
+  assert.equal(decryptToken(account.accessToken), "second");
+  const paths = [];
+  t.mock.method(axios, "post", (url, body, opts) => {
+    assert.equal(new URL(url).hostname, "graph.facebook.com");
+    assert.equal(opts.headers.Authorization, "Bearer second");
+    paths.push(new URL(url).pathname.split("/").slice(-2).join("/"));
+    return { data: { id: "posted" } };
+  });
+  await publishFacebook(account, { content: "text" });
+  await publishFacebook(account, { content: "caption", mediaUrl });
+  assert.deepEqual(paths, ["2/feed", "2/photos"]);
 });

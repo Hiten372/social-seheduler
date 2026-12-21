@@ -37,7 +37,7 @@ export const dissconnectAccount = async (
       res.status(404).json({ message: "Account not found" });
       return;
     }
-    if (account.zernioAccountId && ["facebook", "instagram"].includes(account.platform)) {
+    if (account.zernioAccountId && account.platform === "instagram") {
       try {
         await disconnectZernio(account.zernioAccountId);
       } catch {

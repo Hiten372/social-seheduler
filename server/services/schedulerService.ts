@@ -1,3 +1,4 @@
+import { publishFacebook } from "./publishers/facebookPublisher.js";
 import axios from "axios";
 import { publishZernio } from "./zernio.js";
 import { publishLinkedIn, publishingError } from "./publishers/linkedinPublisher.js";
@@ -8,7 +9,7 @@ import { Account, activeProviders } from "../models/Accounts.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 
 const publishers = {
-  facebook: publishZernio,
+  facebook: publishFacebook,
   instagram: publishZernio,
   linkedin: publishLinkedIn,
   twitter: publishTwitter,
@@ -51,7 +52,7 @@ export const initScheduler = () => {
               await publish(account, post);
             } catch (error: any) {
               const code = error.response?.data?.error?.code;
-              if (!account.zernioAccountId && (error.response?.status === 401 ||
+              if (!account.zernioAccountId && (error.response?.status === 401 || code === 190 ||
                   error.response?.data?.error === "invalid_grant" ||
                   (platform === "linkedin" && account.tokenExpiresAt && account.tokenExpiresAt <= new Date()))) {
                 await Account.updateOne({ _id: account._id, accessToken: account.accessToken },
