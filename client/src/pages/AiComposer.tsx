@@ -69,9 +69,8 @@ const AiComposer = () => {
   const [scheduling, setScheduling] = useState(false);
   const hasDraft = editingId !== null || imageDraft !== null;
 
-  const renderImage = (gen: { _id: string; mediaUrl?: string }, overlay = false) => {
-    const preview = imageDraft?.id === gen._id && overlay === !!activeScheduler
-      ? imageDraft.url : null;
+  const renderImageEditor = (gen: { _id: string; mediaUrl?: string }) => {
+    const preview = imageDraft?.id === gen._id ? imageDraft.url : null;
     const src = preview || gen.mediaUrl;
     return (
       <div className="space-y-2">
@@ -79,7 +78,7 @@ const AiComposer = () => {
           <img
             src={src}
             alt={preview ? "New image preview" : "Post image"}
-            className={`w-full aspect-video rounded-xl bg-slate-50 ${overlay || preview ? "object-contain" : "object-cover"}`}
+            className="w-full aspect-video rounded-xl bg-slate-50 object-contain"
           />
         )}
         <div className="flex items-center justify-end gap-3 text-xs">
@@ -317,61 +316,35 @@ const AiComposer = () => {
                     {gen.tone}
                   </span>
                 </div>
-                {!activeScheduler && editingId === gen._id ? (
-                  <textarea
-                    autoFocus
-                    aria-label="Generated content"
-                    rows={6}
-                    disabled={saving}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    className="w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-700 focus:outline-red-400"
+                <p className="text-sm text-slate-600 wrap-anywhere whitespace-pre-wrap line-clamp-3 leading-relaxed flex-1">
+                  {gen.content}
+                </p>
+                {gen.mediaUrl && (
+                  <img
+                    src={gen.mediaUrl}
+                    alt="Post image"
+                    className="w-full aspect-video rounded-xl bg-slate-50 object-cover"
                   />
-                ) : (
-                  <p className="text-sm text-slate-600 wrap-anywhere whitespace-pre-wrap line-clamp-3 leading-relaxed flex-1">
-                    {gen.content}
-                  </p>
                 )}
-                {renderImage(gen)}
                 <div className="flex items-center gap-2 pt-2">
-                  {!activeScheduler && editingId === gen._id ? (
-                    <>
-                      <button
-                        disabled={saving || !draft.trim()}
-                        onClick={saveGeneration}
-                        className="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs py-2.5 rounded-lg disabled:opacity-50"
-                      >
-                        {saving ? "Saving…" : "Save"}
-                      </button>
-                      <button
-                        disabled={saving}
-                        onClick={() => setEditingId(null)}
-                        className="text-xs text-slate-600 px-3 py-2.5 rounded-lg hover:bg-slate-100"
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        disabled={hasDraft || loading}
-                        onClick={() => {
-                          setDraft(gen.content);
-                          setEditingId(gen._id);
-                        }}
-                        className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs text-slate-600 hover:bg-red-50 hover:text-red-500 disabled:opacity-40"
-                      >
-                        <PencilIcon className="size-4" /> Edit
-                      </button>
-                      <button
-                        disabled={hasDraft || loading}
-                        onClick={() => setSchedulerId(gen._id)}
-                        className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all disabled:opacity-40"
-                      >
-                        Schedule post
-                      </button>
-                    </>
-                  )}
+                  <button
+                    disabled={hasDraft || loading}
+                    onClick={() => {
+                      setSchedulerId(gen._id);
+                      setDraft(gen.content);
+                      setEditingId(gen._id);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs text-slate-600 hover:bg-red-50 hover:text-red-500 disabled:opacity-40"
+                  >
+                    <PencilIcon className="size-4" /> Edit
+                  </button>
+                  <button
+                    disabled={hasDraft || loading}
+                    onClick={() => setSchedulerId(gen._id)}
+                    className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all disabled:opacity-40"
+                  >
+                    Schedule post
+                  </button>
                 </div>
               </div>
             </div>
@@ -464,7 +437,7 @@ const AiComposer = () => {
                   </p>
                 )}
 
-                {renderImage(activeScheduler, true)}
+                {renderImageEditor(activeScheduler)}
               </div>
             </div>
             <div className="p-4 sm:p-6 bg-slate-50/50 border-t border-slate-100 space-y-5">
