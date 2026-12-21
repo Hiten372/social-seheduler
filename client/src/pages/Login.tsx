@@ -35,9 +35,9 @@ export default function Login() {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-slate-100 flex items-center justify-center p-4">
       <div className="relative w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-sm p-8">
+        <div className="bg-white rounded-2xl shadow-sm p-5 sm:p-8">
           <div className="flex flex-col items-center mb-8">
             <Link to="/" className="flex items-center gap-2">
               <img src="/logo.svg" alt="Logo" className="size-6.5" />

@@ -111,7 +111,7 @@ const Accounts = () => {
           <h3 className="font-medium">Choose the Facebook Page for publishing</h3>
           {selection.choices.map(choice => (
             <button key={choice.id} onClick={() => selectAccount(choice.id)}
-              className="block w-full text-left rounded-lg border p-3 hover:bg-red-50">
+              className="block w-full wrap-anywhere text-left rounded-lg border p-3 hover:bg-red-50">
               {choice.handle} <span className="text-xs text-slate-500">{choice.id}</span>
             </button>
           ))}

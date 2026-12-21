@@ -140,23 +140,23 @@ const AiComposer = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-12 pb-20 animate-in fade-in duration-700 ">
       {/* input section*/}
-      <div className="space-y-6 text-center mt-20">
+      <div className="space-y-6 text-center mt-6 sm:mt-16">
         <h1 className="text-3xl text-slate-700 tracking-tight">
           What Should We Create Today?
         </h1>
-        <div className="relative group mt-12">
+        <div className="mt-6 sm:mt-10 bg-white border border-slate-300 rounded-xl focus-within:border-slate-500">
           <textarea
-            className="w-full px-6 py-6 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 outline-none focus:border-slate-400 transition resize-none h-40"
+            className="block w-full p-4 sm:p-6 rounded-xl text-slate-900 placeholder-slate-400 outline-none focus:border-slate-400 transition resize-y min-h-28"
             placeholder="Share your idea...(e.g. A post about the launch of our new eco-friendly coffe beans)"
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value);
             }}
           />
-          <div className="absolute bottom-4 right-2.5 flex items-center gap-3 text-sm">
+          <div className="flex flex-wrap justify-end items-center gap-2 p-2 sm:p-3 text-sm">
             <button
               onClick={() => setGenerateImage(!generateImage)}
-              className="flex items-center gap-3 bg-red-50 py-2 px-3 rounded-lg"
+              className="flex items-center gap-2 bg-red-50 py-2.5 px-2 sm:px-3 rounded-lg"
             >
               <span>Ai Image</span>
               <div
@@ -170,7 +170,7 @@ const AiComposer = () => {
             <button
               onClick={handleGenerate}
               disabled={loading}
-              className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-4 py-2 rounded-lg"
+              className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-lg"
             >
               {loading ? (
                 <>
@@ -191,7 +191,7 @@ const AiComposer = () => {
             <button
               key={items}
               onClick={() => setTone(items)}
-              className={`px-4 py-1.5 rounded-full text-sm transsition-all border ${tone === items ? "bg-red-500 text-white border-red-500" : "bg-white border-slate-500 hover:border-slate-300"}`}
+              className={`px-4 py-1.5 rounded-full text-sm transition-all border ${tone === items ? "bg-red-500 text-white border-red-500" : "bg-white border-slate-500 hover:border-slate-300"}`}
             >
               {items}
             </button>
@@ -201,7 +201,7 @@ const AiComposer = () => {
 
       {/* Ai Generated Posts*/}
       <div className="space-y-6 pt-12 border-t border-slate-300">
-        <div className="flex items-center justify-between text-slate-600">
+        <div className="flex flex-wrap gap-2 items-center justify-between text-slate-600">
           <div className="flex items-center gap-2">
             <HistoryIcon className="size-5" />
             <h2 className="text-xl">Recent Generations</h2>
@@ -210,14 +210,14 @@ const AiComposer = () => {
             {generations.length} total
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {generations.map((gen) => (
             <div
               key={gen._id}
               className="group bg-white rounded-2xl border border-slate-100 p-5 hover:border-red-200 transition-all relative overflow-hidden"
             >
               <div className="flex flex-col h-full space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <span className="text-xs text-slate-400 uppercase tracking-widest">
                     {new Date(gen.createdAt).toLocaleString()}
                   </span>
@@ -225,7 +225,7 @@ const AiComposer = () => {
                     {gen.tone}
                   </span>
                 </div>
-                <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed flex-1">
+                <p className="text-sm text-slate-600 wrap-anywhere line-clamp-3 leading-relaxed flex-1">
                   {gen.content}
                 </p>
                 {gen.mediaUrl && (
@@ -263,9 +263,9 @@ const AiComposer = () => {
       {/* Scheduler Modal*/}
       {activeScheduler && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             {/* Fixed Header */}
-            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-100 bg-slate-50">
               <h3 className="text-slate-900 font-semibold text-lg">
                 Schedule Generation
               </h3>
@@ -279,15 +279,15 @@ const AiComposer = () => {
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
-                <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap break-words">
+            <div className="p-3 sm:p-6 space-y-4">
+              <div className="bg-slate-50 rounded-2xl p-4 sm:p-6 border border-slate-100">
+                <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
                   {activeScheduler.prompt}
                 </p>
               </div>
 
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-4">
-                <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap break-words">
+              <div className="bg-slate-50 rounded-2xl p-4 sm:p-6 border border-slate-100 space-y-4">
+                <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
                   {activeScheduler.content}
                 </p>
 
@@ -300,7 +300,7 @@ const AiComposer = () => {
                 )}
               </div>
             </div>
-            <div className="p-8 bg-slate-50/50 bordeer-t border-slate-50 space-y-8">
+            <div className="p-4 sm:p-6 bg-slate-50/50 border-t border-slate-100 space-y-5">
               {/* options */}
               <div className="space-y-6">
                 <div>

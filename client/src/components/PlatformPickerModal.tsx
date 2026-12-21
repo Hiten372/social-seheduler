@@ -16,9 +16,9 @@ const PlatformPickerModal = ({
 }: PlatformnPickerModalProps) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-100">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto border border-slate-100">
         {/*Header*/}
-        <div className="flex items-center justify-between px-6 py-4 shadow">
+        <div className="flex items-center justify-between sticky top-0 bg-white px-4 sm:px-6 py-3 shadow-sm">
           <h3 className="text-slate-700">Choose a Platform</h3>
           <button
             onClick={onClose}
@@ -28,7 +28,7 @@ const PlatformPickerModal = ({
           </button>
         </div>
         {/*Platform List*/}
-        <div className="p-6 flex flex-col gap-2">
+        <div className="p-3 sm:p-6 flex flex-col gap-2">
           {PLATFORMS.map((p) => {
             const isConnected = connectedIds.includes(p.id);
             const isConnecting = connecting === p.id;
@@ -53,7 +53,7 @@ const PlatformPickerModal = ({
                   >
                     {p.name}
                   </div>
-                  <div className="text-xs text-slate-500 truncate">
+                  <div className="text-xs text-slate-500 wrap-anywhere">
                     {isConnected ? "Already Connected" : p.description}
                   </div>
                 </div>

@@ -26,7 +26,7 @@ export default function Navbar() {
 
                 {user ? (
                     <Link to="/dashboard" className="flex items-center gap-1.5 text-sm font-medium bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full shadow-sm hover:shadow-red-200 hover:shadow-md">
-                        Go to Dashboard <ArrowRightIcon className="size-3.5" />
+                        <span><span className="hidden sm:inline">Go to </span>Dashboard</span> <ArrowRightIcon className="size-3.5" />
                     </Link>
                 ) : (
                     <div className="flex items-center gap-3">

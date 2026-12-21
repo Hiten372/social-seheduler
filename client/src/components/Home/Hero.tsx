@@ -8,9 +8,9 @@ export default function Hero() {
       <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.03)_1px,transparent_1px)] bg-size-[56px_56px] pointer-events-none" />
 
       {/* Red soft glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[560px] bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.08)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] max-w-full h-[560px] bg-[radial-gradient(ellipse_at_center,rgba(239,68,68,0.08)_0%,transparent_70%)] pointer-events-none" />
 
-      <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-20 pb-12 text-center">
+      <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-12 text-center">
         {/* Badge */}
         <div className="inline-flex items-center gap-2 bg-red-50 border border-red-100 text-red-500 text-sm px-3.5 py-1.5 rounded-full mb-8">
           <span className="size-1.5 bg-red-400 rounded-full" />
@@ -18,7 +18,7 @@ export default function Hero() {
         </div>
 
         {/* Headline */}
-        <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl xl:text-8xl text-slate-900">
+        <h1 className="font-serif text-[clamp(2.25rem,10vw,3.25rem)] leading-tight sm:text-6xl md:text-7xl xl:text-8xl text-slate-900">
           Schedule smarter.
           <br />
           <span className="text-red-400 italic">Grow faster.</span>
@@ -70,7 +70,7 @@ export default function Hero() {
           </div>
 
           {/* Mock content */}
-          <div className="p-6" style={{ background: "#f7f7f7" }}>
+          <div className="p-3 sm:p-6" style={{ background: "#f7f7f7" }}>
             {/* Stat row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
               {[
@@ -81,7 +81,7 @@ export default function Hero() {
               ].map((s) => (
                 <div
                   key={s.label}
-                  className="rounded-xl p-4 bg-white"
+                  className="rounded-xl p-2 sm:p-4 bg-white"
                   style={{ border: "1px solid rgba(0,0,0,0.06)" }}
                 >
                   <div className="text-2xl font-bold text-gray-900 tabular-nums">

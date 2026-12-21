@@ -43,3 +43,20 @@ button {
 ::-webkit-scrollbar-thumb:hover {
     background: #bbb;
 }
+
+@layer base {
+    :where(input, textarea, select) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    section[id] {
+        scroll-margin-top: 4rem;
+    }
+}
+
+@media (max-width: 40rem) {
+    input:not([type="checkbox"], [type="radio"]), textarea, select {
+        font-size: max(16px, 1rem);
+    }
+}

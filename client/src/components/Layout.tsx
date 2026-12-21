@@ -28,22 +28,22 @@ const Layout = () => {
     return <Navigate to="/login" replace />;
   }
   return (
-    <div className="flex h-screen bg-slate-50">
+    <div className="flex h-dvh bg-slate-50">
       {/* mobile overlay */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/50 z-40 md:hidden"
+          className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       <Sidebar isOpen={isMobileMenuOpen} setIsOpen={setIsMobileMenuOpen} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="min-w-0 flex-1 flex flex-col overflow-hidden">
         {/* top bar */}
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center  px-4 md:px-8 gap-4">
+        <header className="h-16 shrink-0 bg-white border-b border-slate-200 flex items-center  px-4 md:px-8 gap-4">
           <button
             aria-label="Open menu"
-            className="md:hidden p-2 -ml-2 text-slate-500"
+            className="lg:hidden p-2 -ml-2 text-slate-500"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             <MenuIcon className="size-6" />
@@ -55,7 +55,7 @@ const Layout = () => {
             </p>
           </div>
         </header>
-        <main className="flex-1 overflow-auto p-4 sm:p-6 md:p-8 xl:p-12">
+        <main className="min-h-0 flex-1 overflow-auto p-4 sm:p-6 xl:p-8 2xl:p-12">
           <Outlet />
         </main>
       </div>

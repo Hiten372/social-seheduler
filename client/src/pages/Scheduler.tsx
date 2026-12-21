@@ -118,13 +118,13 @@ const Scheduler = () => {
     }
   };
   return (
-    <div className="flex felx-col lg:flex-row gap-6 h-full">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
       {/*compose Panel*/}
 
-      <div className="w-full lg:w-[460px] shrink-0">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="min-w-0">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6">
           <div className="flex items-center gap-2 mb-6">
-            <h2 className="text-lg text-salte-700">Compose Posts</h2>
+            <h2 className="text-lg text-slate-700">Compose Posts</h2>
           </div>
           <form action={""} className="space-y-5" onSubmit={handleSchedule}>
             {/* Platforms */}
@@ -132,7 +132,7 @@ const Scheduler = () => {
               <label className="block text-xs text-slate-500 uppercase mb-2">
                 Platforms
               </label>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2 sm:gap-3">
                 {PLATFORMS.map((p) => {
                   const active = selectedPlatforms.includes(p.id);
                   const isConnected = connectedPlatforms.includes(p.id);
@@ -170,7 +170,7 @@ const Scheduler = () => {
                 required
                 rows={5}
                 placeholder="What do you want to share today?"
-                className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-salte-900 text-sm placeholder-slate-400 outline-none resize-none"
+                className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 text-sm placeholder-slate-400 outline-none resize-none"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
               />
@@ -296,7 +296,7 @@ const Scheduler = () => {
                   key={post._id}
                   className="px-5 py-4 hover:bg-slate-50/60 transition-colors"
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex gap-1.5 items-center">
                       {post.platforms.map((p1: string) => {
                         const meta = PLATFORMS.find((p) => p.id === p1);
@@ -319,7 +319,7 @@ const Scheduler = () => {
                       </span>
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 line-clamp-2 max-w-md">
+                  <p className="text-sm text-slate-500 wrap-anywhere line-clamp-2 max-w-md">
                     {post.content}
                   </p>
                 </div>
@@ -347,7 +347,7 @@ const Scheduler = () => {
                   key={post._id}
                   className="px-5 py-4 hover:bg-slate-50/60 transition-colors"
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex gap-1.5 items-center">
                       {post.platforms.map((p1: string) => {
                         const meta = PLATFORMS.find((p) => p.id === p1);
@@ -381,7 +381,7 @@ const Scheduler = () => {
                       </span>
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 line-clamp-2 max-w-4/5">
+                  <p className="text-sm text-slate-500 wrap-anywhere line-clamp-2 max-w-4/5">
                     {post.content}
                   </p>
                 </div>

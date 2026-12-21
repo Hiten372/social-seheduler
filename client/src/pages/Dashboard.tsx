@@ -98,17 +98,17 @@ const Dashboard = () => {
         </p>
       </div>
       {/*Stat cards*/}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         {statCards.map((card) => (
           <div
             key={card.label}
-            className="bg-white hover:bg-red-50 relative border border-slate-200 rounded-2xl p-5 hover:border-red-200 transition-all"
+            className="bg-white hover:bg-red-50 relative border border-slate-200 rounded-2xl p-3 sm:p-5 hover:border-red-200 transition-all"
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center flex-wrap gap-1 justify-between mb-3">
               <div className="text-3xl font-medium text-slate-800 tabular-nums">
                 {card.value}
               </div>
-              <div className="text-xs absolute right-4 top-4 text-red-500 flex items-center gap-1">
+              <div className="text-xs text-red-500 flex items-center gap-1">
                 <TrendingUpIcon className="size-4" />
                 {card.trend}
               </div>
@@ -140,13 +140,13 @@ const Dashboard = () => {
             {activities.map((activity) => (
               <div
                 key={activity._id}
-                className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50/50 transition-colors"
+                className="flex items-start gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/50 transition-colors"
               >
                 <div className="size-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-zinc-100 text-zinc-600">
                   <SendIcon className="size-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1 gap-2">
+                  <div className="flex items-center flex-wrap justify-between mb-1 gap-2">
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full ${
                         activity.actionType === "POST_FAILED"
@@ -166,7 +166,7 @@ const Dashboard = () => {
                       {new Date(activity.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600">
+                  <p className="wrap-anywhere text-sm text-slate-600">
                     {activity.description}
                   </p>
                 </div>

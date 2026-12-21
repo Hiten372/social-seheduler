@@ -21,7 +21,7 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
   if (accounts.length === 0) {
     return (
       <div
-        className="bg-white rounded-2xl border-2 border
+        className="bg-white rounded-2xl border-2 border-dashed text-center
       border-slate-200 flex flex-col items-center justify-center py-20 px-6"
       >
         <div className="size-14 bg-slate-50 rounded-2xl flex items-center justify-center mb-4 border-slate-100">
@@ -36,23 +36,23 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
     );
   }
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {accounts.map((account, index) => {
         const meta = PLATFORMS.find((p) => p.id === account.platform);
         if (!meta) return null;
         return (
           <div
             key={index}
-            className="group bg-white border border-slate-200 rounded-2xl p-5 flex items-center gap-4 hover:border-slate-300 transition-all"
+            className="group bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 hover:border-slate-300 transition-all"
           >
-            <div className="size-12 bg-slate-50 rounded-xl flex items-center justify-center shrink-0">
+            <div className="row-span-2 size-11 bg-slate-50 rounded-xl flex items-center justify-center shrink-0">
               <meta.icon className="size-6 text-slate-500" />
             </div>
-            <div className="flex-1 mim-w-0">
-              <div className="text-slate-900 truncate">{account.handle}</div>
+            <div className="min-w-0">
+              <div title={account.handle} className="text-slate-900 wrap-anywhere">{account.handle}</div>
               <div className="text-sm text-slate-500 mt-0.5">{meta.name}</div>
             </div>
-            <div className="flex intems-center gap-1.5 shrink-0">
+            <div className="col-start-2 row-start-2 flex items-center gap-1.5">
               {account.status === "connected" ? (
                 <>
                   <CheckCircleIcon className="size-4 text-emerald-500" />
@@ -68,7 +68,7 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
             <button
               onClick={() => handleDisconnect(account._id)}
               title="Disconnect account"
-              className="ml-2 p-1.5 rounde-lg text-slate-300 group-hover:text-red-500 transition-all"
+              className="col-start-3 row-start-1 row-span-2 p-3 rounded-lg text-slate-500 hover:bg-red-50 group-hover:text-red-500 transition-all"
             >
               <UnplugIcon className="size-4" />
             </button>
