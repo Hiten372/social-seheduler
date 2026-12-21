@@ -13,7 +13,7 @@ const postRouter = express.Router();
 
 postRouter.get("/", protect, getPosts);
 postRouter.get("/generations", protect, getGenerations);
-postRouter.patch("/generations/:id", protect, updateGeneration);
+postRouter.patch("/generations/:id", protect, upload.single("media"), updateGeneration);
 postRouter.post("/", protect, upload.single("media"), schedulePosts);
 postRouter.post("/generations", protect, generatePost);
 

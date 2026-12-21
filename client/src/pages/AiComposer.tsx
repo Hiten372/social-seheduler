@@ -8,6 +8,7 @@ import {
   Loader2Icon,
   PencilIcon,
   TimerIcon,
+  UploadIcon,
   Wand2Icon,
   XIcon,
 } from "lucide-react";
@@ -23,21 +24,35 @@ const AiComposer = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  const [imageDraft, setImageDraft] = useState<{
+    id: string;
+    file: File;
+    url: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (imageDraft) return () => URL.revokeObjectURL(imageDraft.url);
+  }, [imageDraft]);
 
   const saveGeneration = async () => {
-    if (!editingId || saving || !draft.trim()) return;
+    const id = imageDraft?.id ?? editingId;
+    if (!id || saving || (!imageDraft && !draft.trim())) return;
     setSaving(true);
     try {
-      const { data } = await api.patch(`/api/posts/generations/${editingId}`, {
-        content: draft,
-      });
+      const form = new FormData();
+      if (imageDraft) form.append("media", imageDraft.file);
+      const { data } = await api.patch(
+        `/api/posts/generations/${id}`,
+        imageDraft ? form : { content: draft },
+      );
       setGenerations((items) =>
-        items.map((item) => (item._id === editingId ? data : item)),
+        items.map((item) => (item._id === id ? data : item)),
       );
       setEditingId(null);
-      toast.success("Content saved");
+      setImageDraft(null);
+      toast.success(imageDraft ? "Image saved" : "Content saved");
     } catch {
-      toast.error("Could not save content. Please try again.");
+      toast.error(imageDraft ? "Could not upload image. Please try again." : "Could not save content. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -52,6 +67,58 @@ const AiComposer = () => {
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [scheduling, setScheduling] = useState(false);
+  const hasDraft = editingId !== null || imageDraft !== null;
+
+  const renderImage = (gen: { _id: string; mediaUrl?: string }, overlay = false) => {
+    const preview = imageDraft?.id === gen._id && overlay === !!activeScheduler
+      ? imageDraft.url : null;
+    const src = preview || gen.mediaUrl;
+    return (
+      <div className="space-y-2">
+        {src && (
+          <img
+            src={src}
+            alt={preview ? "New image preview" : "Post image"}
+            className={`w-full aspect-video rounded-xl bg-slate-50 ${overlay || preview ? "object-contain" : "object-cover"}`}
+          />
+        )}
+        <div className="flex items-center justify-end gap-3 text-xs">
+          {preview ? (
+            <>
+              <button disabled={saving} onClick={() => setImageDraft(null)}
+                className="text-slate-600 hover:text-slate-900">Cancel</button>
+              <button disabled={saving} onClick={saveGeneration}
+                className="rounded-lg bg-red-500 px-3 py-2 text-white hover:bg-red-600 disabled:opacity-50">
+                {saving ? "Uploading…" : "Save"}
+              </button>
+            </>
+          ) : (
+            <label className="relative flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100 focus-within:ring-2 has-disabled:opacity-40">
+              <UploadIcon className="size-4" /> Upload new
+              <input
+                type="file"
+                aria-label="Upload new image"
+                className="absolute inset-0 w-full cursor-pointer opacity-0"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={hasDraft || loading || scheduling}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)
+                    || file.size > 50 * 1024 * 1024) {
+                    toast.error("Choose a JPG, PNG, WebP or GIF up to 50 MB.");
+                    return;
+                  }
+                  setImageDraft({ id: gen._id, file, url: URL.createObjectURL(file) });
+                }}
+              />
+            </label>
+          )}
+        </div>
+      </div>
+    );
+  };
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const fetchGeneration = async () => {
@@ -125,7 +192,7 @@ const AiComposer = () => {
     }
   };
   const handleSchedule = async () => {
-    if (!activeScheduler || editingPreview || scheduling) return;
+    if (!activeScheduler || hasDraft || scheduling) return;
     if (selectedPlatforms.length === 0) {
       toast.error("Please select at least one platform to schedule the post.");
       return;
@@ -194,7 +261,7 @@ const AiComposer = () => {
             </button>
             <button
               onClick={handleGenerate}
-              disabled={loading || editingId !== null}
+              disabled={loading || hasDraft}
               className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-lg"
             >
               {loading ? (
@@ -265,14 +332,7 @@ const AiComposer = () => {
                     {gen.content}
                   </p>
                 )}
-                {gen.mediaUrl && (
-                  <div className="rounded-xl overflow-hidden border border-slate-50 bg-slate-50">
-                    <img
-                      src={gen.mediaUrl}
-                      className="w-full aspect-video object-cover opacity-90 group-hover:opacity-100 transition-opacity"
-                    />
-                  </div>
-                )}
+                {renderImage(gen)}
                 <div className="flex items-center gap-2 pt-2">
                   {!activeScheduler && editingId === gen._id ? (
                     <>
@@ -294,7 +354,7 @@ const AiComposer = () => {
                   ) : (
                     <>
                       <button
-                        disabled={editingId !== null || loading}
+                        disabled={hasDraft || loading}
                         onClick={() => {
                           setDraft(gen.content);
                           setEditingId(gen._id);
@@ -304,7 +364,7 @@ const AiComposer = () => {
                         <PencilIcon className="size-4" /> Edit
                       </button>
                       <button
-                        disabled={editingId !== null || loading}
+                        disabled={hasDraft || loading}
                         onClick={() => setSchedulerId(gen._id)}
                         className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all disabled:opacity-40"
                       >
@@ -344,6 +404,7 @@ const AiComposer = () => {
                 disabled={saving || scheduling}
                 onClick={() => {
                   setEditingId(null);
+                  setImageDraft(null);
                   setSchedulerId(null);
                 }}
                 className="p-2 rounded-full hover:bg-slate-200 transition-colors"
@@ -374,7 +435,7 @@ const AiComposer = () => {
                       </button>
                     )}
                     <button
-                      disabled={scheduling || saving || (editingPreview && !draft.trim())}
+                      disabled={scheduling || saving || !!imageDraft || (editingPreview && !draft.trim())}
                       onClick={() => {
                         if (editingPreview) return saveGeneration();
                         setDraft(activeScheduler.content);
@@ -383,7 +444,7 @@ const AiComposer = () => {
                       className="flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-2 text-white hover:bg-red-600 disabled:opacity-50"
                     >
                       {!editingPreview && <PencilIcon className="size-4" />}
-                      {saving ? "Saving…" : editingPreview ? "Save" : "Edit"}
+                      {editingPreview ? (saving ? "Saving…" : "Save") : "Edit"}
                     </button>
                   </div>
                 </div>
@@ -403,13 +464,7 @@ const AiComposer = () => {
                   </p>
                 )}
 
-                {activeScheduler.mediaUrl && (
-                  <img
-                    src={activeScheduler.mediaUrl}
-                    alt="preview"
-                    className="w-full aspect-video object-contain rounded-xl border border-slate-200 shadow-sm"
-                  />
-                )}
+                {renderImage(activeScheduler, true)}
               </div>
             </div>
             <div className="p-4 sm:p-6 bg-slate-50/50 border-t border-slate-100 space-y-5">
@@ -478,7 +533,7 @@ const AiComposer = () => {
               </div>
               <button
                 onClick={handleSchedule}
-                disabled={scheduling || editingPreview}
+                disabled={scheduling || hasDraft}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {scheduling ? (

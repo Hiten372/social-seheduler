@@ -148,20 +148,40 @@ export const updateGeneration = async (req: AuthRequest, res: Response) => {
     res.status(400).json({ message: "Invalid generation ID" });
     return;
   }
-  if (typeof content !== "string" || !content.trim()) {
+  const file = req.file;
+  if (file && !file.mimetype.startsWith("image/")) {
+    res.status(400).json({ message: "Please upload an image" });
+    return;
+  }
+  if (!file && (typeof content !== "string" || !content.trim())) {
     res.status(400).json({ message: "Content cannot be empty" });
     return;
   }
   try {
-    const generation = await Generation.findOneAndUpdate(
-      { _id: id, user: req.user?._id },
-      { $set: { content: content.trim() } },
-      { new: true, runValidators: true },
-    );
+    const generation = await Generation.findOne({ _id: id, user: req.user?._id });
     if (!generation) {
       res.status(404).json({ message: "Generation not found" });
       return;
     }
+    if (file) {
+      generation.mediaUrl = await new Promise<string>((resolve, reject) => {
+        cloudinary.uploader.upload_stream(
+          {
+            folder: "social-media-posts",
+            resource_type: "image",
+            allowed_formats: ["jpg", "jpeg", "png", "webp", "gif"],
+          },
+          (error, result) => {
+            if (error || !result) return reject(error || new Error("Upload failed"));
+            resolve(result.secure_url);
+          },
+        ).end(file.buffer);
+      });
+      generation.mediaType = "image";
+    } else {
+      generation.content = content.trim();
+    }
+    await generation.save();
     res.json(generation);
   } catch {
     res.status(500).json({ message: "Could not save content" });
