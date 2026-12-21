@@ -19,12 +19,6 @@ const oauthStateSchema = new mongoose.Schema({
   },
 
   verifier: String,
-  choices: [{
-    _id: false,
-    providerAccountId: { type: String, required: true },
-    handle: { type: String, required: true },
-    accessToken: { type: String, required: true },
-  }],
   expiresAt: {
     type: Date,
     required: true,

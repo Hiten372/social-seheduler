@@ -36,7 +36,7 @@ The goal is to simplify social media management, reduce repetitive work, and mak
 
 **Integrated Platforms:**
 
-- LinkedIn member profiles, X accounts, Facebook Pages and Instagram professional accounts linked to a Facebook Page. Connect your profile again if you previously used an external publishing provider.
+- LinkedIn member profiles, X accounts, Facebook Pages and Instagram professional accounts. Facebook and Instagram use Zernio. X and LinkedIn connect directly.
 
 ### 📅 3. Post Scheduler
 
@@ -554,26 +554,21 @@ Suggestions, feedback, and contributions are welcome.
 
 ## Configure X, Facebook and Instagram
 
-Set these variables on the backend service. Register each exact callback URL in its provider dashboard. For a separate test deployment, substitute its public HTTPS origin in both places. Keep credentials out of the frontend and Git.
+Set these variables on the backend service. Register the exact X callback URL in the X developer dashboard. For a separate test deployment, substitute its public HTTPS origin in both places. Keep credentials out of the frontend and Git.
 
 ```dotenv
 FRONTEND_URL=https://social-sehedulerr.vercel.app
 X_CLIENT_ID=
 X_CLIENT_SECRET=
 X_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/twitter/callback
-META_APP_ID=
-META_APP_SECRET=
-META_GRAPH_VERSION=v27.0
-FACEBOOK_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/facebook/callback
-INSTAGRAM_REDIRECT_URI=https://social-seheduler.onrender.com/api/oauth/instagram/callback
+ZERNIO_API_KEY=
 ```
 
 Keep the existing TOKEN_ENCRYPTION_KEY, LinkedIn credentials and Cloudinary settings. Deploy both the client and the server. Open Accounts and connect each platform separately.
 
 - **X** ? Use a confidential web app with OAuth 2.0 authorization code and PKCE. Enable read and write access. The app requests tweet.read, tweet.write, users.read, media and offline.access. Ensure your API plan allows creating posts and uploading media. See [X OAuth](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code) and [media upload](https://docs.x.com/x-api/media/upload-media).
-- **Facebook** ? Configure Facebook Login in your Meta app. Grant pages_show_list, pages_read_engagement and pages_manage_posts for a Page where you can create posts. Personal profiles are unsupported. See [Page feed](https://developers.facebook.com/docs/graph-api/reference/page/feed/).
-- **Instagram** ? Use the same Meta app with Instagram API with Facebook Login. Link a professional Instagram account to a Facebook Page you manage. Grant pages_show_list, pages_read_engagement, instagram_basic and instagram_content_publish. Authorize the linked Page and choose the account if prompted. See [Instagram publishing](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/content-publishing/).
-- Test with app roles first. Complete provider review and obtain required access for other users before public rollout.
+- **Facebook and Instagram** use [Zernio](https://docs.zernio.com/) for connection, disconnection and publishing. Use a server key from the original workspace with profile, account and post access. Existing Zernio profile IDs are reused. The return URL is FRONTEND_URL/accounts with a zernio query parameter. Reconnect any accounts previously authorized directly through Meta before scheduled posts run. Direct Meta credentials are no longer used.
+- The scheduler submits one publishNow request per Zernio destination. Published means Zernio accepted the request. Check Zernio for final delivery if processing continues asynchronously.
 
 ### Publishing behavior
 

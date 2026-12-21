@@ -27,7 +27,7 @@ export default function PrivacyPolicy() {
           <p>When you connect LinkedIn, X, a Facebook Page or a professional Instagram account, we store your account identifier,
             display name or handle, profile image URL and connection status.
             We use these details to show you which account is connected and to
-            send the posts you choose to publish or schedule directly to the selected platforms.</p>
+            send the posts you choose to publish or schedule to the selected platforms. We use Zernio to connect Facebook and Instagram and share the selected posts and media URLs with Zernio for publishing. X and LinkedIn connect directly.</p>
         </section>
         <section>
           <h2>Access tokens and security</h2>

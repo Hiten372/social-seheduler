@@ -1,6 +1,7 @@
+import { disconnectZernio } from "../services/zernio.js";
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
-import { Account } from "../models/Accounts.js";
+import { Account, activeProviders } from "../models/Accounts.js";
 import { serializeAccount } from "../utils/accountSerializer.js";
 
 //Get all accounts
@@ -11,7 +12,7 @@ export const getAccounts = async (
 ): Promise<void> => {
   try {
     const accounts = await Account.find({
-      user: req.user._id, platform: { $in: ["linkedin", "twitter", "facebook", "instagram"] }, providerAccountId: { $type: "string" },
+      user: req.user._id, $or: activeProviders,
     });
 
     res.json(accounts.map(serializeAccount));
@@ -35,6 +36,14 @@ export const dissconnectAccount = async (
     if (!account) {
       res.status(404).json({ message: "Account not found" });
       return;
+    }
+    if (account.zernioAccountId && ["facebook", "instagram"].includes(account.platform)) {
+      try {
+        await disconnectZernio(account.zernioAccountId);
+      } catch {
+        res.status(502).json({ message: "Could not disconnect from Zernio. Try again." });
+        return;
+      }
     }
     await account.deleteOne();
     res.json({ message: "Account disconnect successfully" });

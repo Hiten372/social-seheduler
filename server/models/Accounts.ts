@@ -15,6 +15,7 @@ export interface IAccount extends Document {
   user: mongoose.Types.ObjectId;
   platform: Platform;
   providerAccountId: string;
+  zernioAccountId?: string;
   handle: string;
   displayName?: string;
   avatarUrl?: string;
@@ -47,6 +48,8 @@ const accountSchema = new Schema<IAccount>(
       enum: ["linkedin", "instagram", "facebook", "twitter", "linkedin_page", "facebook_page", "instagram_business"],
       required: true,
     },
+
+    zernioAccountId: String,
 
     // Unique account ID received from the platform
     providerAccountId: {
@@ -176,3 +179,8 @@ accountSchema.index({
 
 // Export Account Model
 export const Account = mongoose.model<IAccount>("Account", accountSchema);
+
+export const activeProviders: mongoose.QueryFilter<IAccount>[] = [
+  { platform: { $in: ["twitter", "linkedin"] }, providerAccountId: { $type: "string" } },
+  { platform: { $in: ["facebook", "instagram"] }, zernioAccountId: { $type: "string" } },
+];

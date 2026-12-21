@@ -1,16 +1,15 @@
 import axios from "axios";
-import { publishFacebook } from "./publishers/facebookPublisher.js";
-import { publishInstagram } from "./publishers/instagramPublisher.js";
+import { publishZernio } from "./zernio.js";
 import { publishLinkedIn, publishingError } from "./publishers/linkedinPublisher.js";
 import { publishTwitter } from "./publishers/twitterPublisher.js";
 import cron from "node-cron";
 import { Post } from "../models/Post.js";
-import { Account } from "../models/Accounts.js";
+import { Account, activeProviders } from "../models/Accounts.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 
 const publishers = {
-  facebook: publishFacebook,
-  instagram: publishInstagram,
+  facebook: publishZernio,
+  instagram: publishZernio,
   linkedin: publishLinkedIn,
   twitter: publishTwitter,
 };
@@ -40,7 +39,7 @@ export const initScheduler = () => {
           const accounts = await Account.find({
             user: post.user,
             platform: { $in: platforms },
-            providerAccountId: { $type: "string" },
+            $or: activeProviders,
             status: "connected",
           }).select({ "+accessToken": 1, "+refreshToken": 1 });
           const jobs = platforms.map(async platform => {
@@ -52,9 +51,9 @@ export const initScheduler = () => {
               await publish(account, post);
             } catch (error: any) {
               const code = error.response?.data?.error?.code;
-              if (error.response?.status === 401 || code === 190 ||
+              if (!account.zernioAccountId && (error.response?.status === 401 ||
                   error.response?.data?.error === "invalid_grant" ||
-                  (platform === "linkedin" && account.tokenExpiresAt && account.tokenExpiresAt <= new Date())) {
+                  (platform === "linkedin" && account.tokenExpiresAt && account.tokenExpiresAt <= new Date()))) {
                 await Account.updateOne({ _id: account._id, accessToken: account.accessToken },
                   { $set: { status: "reconnect_required" } });
                 throw new Error("Reconnect " + platform + " before publishing");
