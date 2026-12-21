@@ -46,7 +46,9 @@ const AiComposer = () => {
   //Scheduling state
   const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [activeScheduler, setActiveScheduler] = useState<any>(null);
+  const [schedulerId, setSchedulerId] = useState<string | null>(null);
+  const activeScheduler = generations.find((gen) => gen._id === schedulerId);
+  const editingPreview = schedulerId !== null && editingId === schedulerId;
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const [scheduling, setScheduling] = useState(false);
@@ -108,7 +110,7 @@ const AiComposer = () => {
         generateImage,
       });
       setGenerations((prev) => [data, ...prev]);
-      setActiveScheduler(data);
+      setSchedulerId(data._id);
       setPrompt("");
       toast.success("Content generated successfully!");
     } catch (error: any) {
@@ -123,7 +125,7 @@ const AiComposer = () => {
     }
   };
   const handleSchedule = async () => {
-    if (!activeScheduler) return;
+    if (!activeScheduler || editingPreview || scheduling) return;
     if (selectedPlatforms.length === 0) {
       toast.error("Please select at least one platform to schedule the post.");
       return;
@@ -147,7 +149,7 @@ const AiComposer = () => {
       });
       toast.success("AI Post Scheduled");
       setRequestId(crypto.randomUUID());
-      setActiveScheduler(null);
+      setSchedulerId(null);
       setScheduledDate("");
       setScheduledTime("");
       setSelectedPlatforms([]);
@@ -192,7 +194,7 @@ const AiComposer = () => {
             </button>
             <button
               onClick={handleGenerate}
-              disabled={loading}
+              disabled={loading || editingId !== null}
               className="bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-lg"
             >
               {loading ? (
@@ -248,7 +250,7 @@ const AiComposer = () => {
                     {gen.tone}
                   </span>
                 </div>
-                {editingId === gen._id ? (
+                {!activeScheduler && editingId === gen._id ? (
                   <textarea
                     autoFocus
                     aria-label="Generated content"
@@ -272,7 +274,7 @@ const AiComposer = () => {
                   </div>
                 )}
                 <div className="flex items-center gap-2 pt-2">
-                  {editingId === gen._id ? (
+                  {!activeScheduler && editingId === gen._id ? (
                     <>
                       <button
                         disabled={saving || !draft.trim()}
@@ -292,7 +294,7 @@ const AiComposer = () => {
                   ) : (
                     <>
                       <button
-                        disabled={editingId !== null}
+                        disabled={editingId !== null || loading}
                         onClick={() => {
                           setDraft(gen.content);
                           setEditingId(gen._id);
@@ -302,8 +304,9 @@ const AiComposer = () => {
                         <PencilIcon className="size-4" /> Edit
                       </button>
                       <button
-                        onClick={() => setActiveScheduler(gen)}
-                        className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all"
+                        disabled={editingId !== null || loading}
+                        onClick={() => setSchedulerId(gen._id)}
+                        className="flex-1 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-600 text-xs py-2.5 rounded-lg transition-all disabled:opacity-40"
                       >
                         Schedule post
                       </button>
@@ -337,7 +340,12 @@ const AiComposer = () => {
               </h3>
 
               <button
-                onClick={() => setActiveScheduler(null)}
+                aria-label="Close scheduler"
+                disabled={saving || scheduling}
+                onClick={() => {
+                  setEditingId(null);
+                  setSchedulerId(null);
+                }}
                 className="p-2 rounded-full hover:bg-slate-200 transition-colors"
               >
                 <XIcon className="size-5 text-slate-700" />
@@ -353,9 +361,47 @@ const AiComposer = () => {
               </div>
 
               <div className="bg-slate-50 rounded-2xl p-4 sm:p-6 border border-slate-100 space-y-4">
-                <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
-                  {activeScheduler.content}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-medium text-slate-700">Generated content</h4>
+                  <div className="flex items-center gap-2 text-sm">
+                    {editingPreview && (
+                      <button
+                        disabled={saving}
+                        onClick={() => setEditingId(null)}
+                        className="text-slate-600 hover:text-slate-900"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    <button
+                      disabled={scheduling || saving || (editingPreview && !draft.trim())}
+                      onClick={() => {
+                        if (editingPreview) return saveGeneration();
+                        setDraft(activeScheduler.content);
+                        setEditingId(activeScheduler._id);
+                      }}
+                      className="flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-2 text-white hover:bg-red-600 disabled:opacity-50"
+                    >
+                      {!editingPreview && <PencilIcon className="size-4" />}
+                      {saving ? "Saving…" : editingPreview ? "Save" : "Edit"}
+                    </button>
+                  </div>
+                </div>
+                {editingPreview ? (
+                  <textarea
+                    autoFocus
+                    aria-label="Generated content"
+                    rows={10}
+                    disabled={saving}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm leading-relaxed text-slate-800 focus:outline-red-400"
+                  />
+                ) : (
+                  <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
+                    {activeScheduler.content}
+                  </p>
+                )}
 
                 {activeScheduler.mediaUrl && (
                   <img
@@ -432,7 +478,7 @@ const AiComposer = () => {
               </div>
               <button
                 onClick={handleSchedule}
-                disabled={scheduling}
+                disabled={scheduling || editingPreview}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {scheduling ? (
